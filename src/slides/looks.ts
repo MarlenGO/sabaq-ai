@@ -3,6 +3,7 @@ import type { IconName } from "./icons";
 import { slideData, type ContentKind, type DataSlide, type StructureSlide } from "./structures";
 import type { SlideTemplate } from "./templates";
 import { fitFontSize, mix, sq, type Box, type SlideElement } from "./elements";
+import { decorFor } from "./decor";
 
 // Оформления слайдов (как варианты A–G на макете): у каждого свои шрифты,
 // рамка, заголовок, карточки, метки (номера, иконки) и титульный слайд.
@@ -72,6 +73,10 @@ export interface Kit {
   topic: string;
   /** Номер слайда с 1 */
   n: number;
+  /** Иллюстрация-украшение для места slot этого слайда (decor.ts); нет — undefined */
+  art: (slot: string) => string | undefined;
+  /** По картинке на каждый запрос или ничего (decor.ts) */
+  arts: (slot: string, queries: string[]) => string[] | undefined;
 }
 
 type Shape = boolean | "full";
@@ -180,15 +185,35 @@ function picture(b: Box, l: LookCopy, src?: { url: string; credit?: string }): S
   return { type: "image", ...b, label: l.image.label, prompt: l.image.prompt, src: src?.url, credit: src?.credit };
 }
 
+/** Своя иллюстрация-украшение; fade — бледный фон */
+const art = (b: Box, url: string, fade?: number): SlideElement => ({ type: "image", ...b, label: "", prompt: "", src: url, fade });
+
+/** Иллюстрация справа от содержимого: область A сужается. Нет картинки — всё как было */
+function aside(k: Kit, A: Box, slot = "side", share = 0.3): { A: Box; els: SlideElement[] } {
+  const url = k.art(slot);
+  if (!url) return { A, els: [] };
+  const w = A.w * share;
+  return { A: { ...A, w: A.w - w - 3 }, els: [art({ x: A.x + A.w - w, y: A.y, w, h: A.h }, url)] };
+}
+
+/** Иллюстрация в светлом круге — на тёмном фоне (титул, «ойлан») */
+function disc(x: number, y: number, d: number, url: string, fill = "FFFFFF"): SlideElement[] {
+  const pad = d * 0.17;
+  return [rect(x, y, d, sq(d), fill, "full"), art({ x: x + pad, y: y + sq(pad), w: d - pad * 2, h: sq(d - pad * 2) }, url)];
+}
+
 const chunk = <T>(items: T[], size: number) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
 const numbered = (base: string, i: number, total: number) => (total > 1 ? `${base} (${i + 1})` : base);
 
 // ——— Общие блоки раскладок ———
 
-/** Список строк карточками: номер или галочка + текст. До 3 строк — колонка, больше — две */
-function rows(k: Kit, lines: string[], A: Box, mark: "number" | "check"): SlideElement[] {
-  const cols = lines.length > 3 ? 2 : 1;
+/**
+ * Список строк карточками: номер или галочка + текст. До oneCol строк (3) — колонка, больше — две.
+ * pics — картинка вместо метки у каждой строки (примеры темы)
+ */
+function rows(k: Kit, lines: string[], A: Box, mark: "number" | "check", opt: { oneCol?: number; pics?: string[] } = {}): SlideElement[] {
+  const cols = lines.length > (opt.oneCol ?? 3) ? 2 : 1;
   const perCol = Math.ceil(lines.length / cols);
   const gap = 2.2;
   const w = (A.w - gap * (cols - 1)) / cols;
@@ -200,6 +225,16 @@ function rows(k: Kit, lines: string[], A: Box, mark: "number" | "check"): SlideE
     const cy = y + (h - sq(d)) / 2;
     const last = i === lines.length - 1;
     const tile = Boolean(k.look.tiles);
+    const pic = opt.pics?.[i];
+    if (pic) {
+      // Картинка слева в карточке: по высоте карточки, не шире трети
+      const pw = Math.min(w * 0.3, (h - 2.4) * 0.5625 * 1.35);
+      return [
+        ...card(k, { x, y, w, h }, i),
+        art({ x: x + inset(k), y: y + 1.2, w: pw, h: h - 2.4 }, pic),
+        text(k, { x: x + inset(k) + pw + 1.8, y: y + 1, w: w - pw - inset(k) - 3.2, h: h - 2 }, line, 18, 10, { valign: "middle" }),
+      ];
+    }
     return [
       ...card(k, { x, y, w, h }, i),
       ...(mark === "number" ? numberMark(k, x + inset(k), cy, d, i + 1, last && !tile) : badge(k, x + inset(k), cy, d, "check", i, !tile)),
@@ -231,9 +266,11 @@ function contentPages(kind: ContentKind, pkg: TopicPackage, l: LookCopy, k: Kit)
 
   if (kind === "definition") {
     const formula = pkg.formula;
-    const top: Box = { x: A.x, y: A.y, w: A.w, h: formula ? A.h * 0.56 : A.h };
+    const side = aside(k, { x: A.x, y: A.y, w: A.w, h: formula ? A.h * 0.56 : A.h }, "side", formula ? 0.26 : 0.3);
+    const top = side.A;
     const els: SlideElement[] = [
       ...head(l.definition),
+      ...side.els,
       ...card(k, top),
       ...badge(k, top.x + inset(k), top.y + 3, 5.6, "book", 0, false),
       text(k, { x: top.x + inset(k) + 8, y: top.y + 2, w: top.w - inset(k) - 10, h: top.h - 4 }, pkg.definition, 26, 13, { valign: "middle" }),
@@ -257,7 +294,9 @@ function contentPages(kind: ContentKind, pkg: TopicPackage, l: LookCopy, k: Kit)
     const pages = chunk(pkg.keyFacts, 6);
     return pages.map((facts, i) => {
       const t = numbered(l.facts, i, pages.length);
-      return { title: t, elements: [...head(t), ...rows(k, facts, A, "check")] };
+      // Коротко (до 5 фактов) — справа иллюстрация, факты колонкой
+      const side = pages.length === 1 && facts.length <= 5 ? aside(k, A) : { A, els: [] };
+      return { title: t, elements: [...head(t), ...side.els, ...rows(k, facts, side.A, "check", { oneCol: side.els.length ? 5 : 3 })] };
     });
   }
 
@@ -265,7 +304,9 @@ function contentPages(kind: ContentKind, pkg: TopicPackage, l: LookCopy, k: Kit)
     const pages = chunk(pkg.examples, 4);
     return pages.map((examples, i) => {
       const t = numbered(l.examples, i, pages.length);
-      return { title: t, elements: [...head(t), ...rows(k, examples.map((e) => e.text), A, "number")] };
+      // У каждого примера своя картинка по его тексту — только если нашлась у всех
+      const pics = k.arts(`ex${i}`, examples.map((e) => e.imageQuery));
+      return { title: t, elements: [...head(t), ...rows(k, examples.map((e) => e.text), A, "number", { pics })] };
     });
   }
 
@@ -295,6 +336,22 @@ function contentPages(kind: ContentKind, pkg: TopicPackage, l: LookCopy, k: Kit)
       ],
     };
   });
+}
+
+/** Тёмная плашка «Тақырып» (у целей): тема и, если нашлась, иллюстрация на светлой подложке */
+function topicPanel(k: Kit, topic: string, b: Box): SlideElement[] {
+  const { p } = k;
+  const url = k.art("side");
+  const textH = url ? b.h * 0.42 - 10 : b.h - 20;
+  return [
+    panel(k, b),
+    text(k, { x: b.x + 2.6, y: b.y + 3, w: b.w - 5.2, h: 6 }, k.language === "kk" ? "Тақырып" : "Тема", 14, 10, { hex: p.acc, bold: true }),
+    text(k, { x: b.x + 2.6, y: b.y + 10, w: b.w - 5.2, h: textH }, topic, url ? 22 : 26, 12, { ...serif(k), hex: p.onDark }),
+    rect(b.x + 2.6, url ? b.y + 10 + textH + 1.5 : b.y + b.h - 7, 7, 1.1, p.acc),
+    ...(url
+      ? [rect(b.x + 2.6, b.y + b.h * 0.5, b.w - 5.2, b.h * 0.5 - 2.6, "FFFFFF", k.look.radius), art({ x: b.x + 4.4, y: b.y + b.h * 0.5 + 2, w: b.w - 8.8, h: b.h * 0.5 - 6.6 }, url)]
+      : []),
+  ];
 }
 
 // ——— Слайды-заготовки ———
@@ -329,10 +386,7 @@ function dataPages(spec: DataSlide, pkg: TopicPackage, l: LookCopy, k: Kit): Loo
             text(k, { x: A.x + 9, y: y + 7, w: listW - 9, h: step - 8 }, body, 15, 9, { hex: p.muted }),
           ];
         }),
-        panel(k, { x: A.x + A.w * 0.62, y: A.y, w: A.w * 0.38, h: A.h }),
-        text(k, { x: A.x + A.w * 0.62 + 2.6, y: A.y + 3, w: A.w * 0.38 - 5.2, h: 6 }, k.language === "kk" ? "Тақырып" : "Тема", 14, 10, { hex: p.acc, bold: true }),
-        text(k, { x: A.x + A.w * 0.62 + 2.6, y: A.y + 10, w: A.w * 0.38 - 5.2, h: A.h - 20 }, pkg.topic, 26, 13, { ...serif(k), hex: p.onDark }),
-        rect(A.x + A.w * 0.62 + 2.6, A.y + A.h - 7, 7, 1.1, p.acc),
+        ...topicPanel(k, pkg.topic, { x: A.x + A.w * 0.62, y: A.y, w: A.w * 0.38, h: A.h }),
       ]);
     }
 
@@ -359,7 +413,8 @@ function dataPages(spec: DataSlide, pkg: TopicPackage, l: LookCopy, k: Kit): Loo
 
     case "bullets": {
       const d = data(spec);
-      return one(d.title, [...head(d.title), ...rows(k, d.lines, A, "number")]);
+      const side = d.lines.length <= 4 ? aside(k, A) : { A, els: [] };
+      return one(d.title, [...head(d.title), ...side.els, ...rows(k, d.lines, side.A, "number", { oneCol: side.els.length ? 4 : 3 })]);
     }
 
     // Текст слева карточками с галочками, картинка справа во всю высоту
@@ -475,19 +530,23 @@ function dataPages(spec: DataSlide, pkg: TopicPackage, l: LookCopy, k: Kit): Loo
     // Вопрос на тёмном слайде, подсказка на плашке
     case "think": {
       const d = data(spec);
+      // Иллюстрация в светлом круге справа — текст уже
+      const url = k.art("side");
+      const w = url ? 44 : 68;
       return one(d.title, [
         rect(0, 0, 100, 100, p.dark),
         rect(7, 16, 14, sq(14), p.acc, k.look.badge),
         icon(iconAt(0, "question"), 9.8, 16 + sq(2.8), 8.4, p.onAcc),
-        text(k, { x: 26, y: 14, w: 66, h: 9 }, d.title, 18, 12, { hex: p.acc, bold: true, valign: "middle" }),
-        text(k, { x: 26, y: 25, w: 68, h: 40 }, d.question, 34, 16, { ...serif(k), hex: p.onDark }),
+        text(k, { x: 26, y: 14, w: w - 2, h: 9 }, d.title, 18, 12, { hex: p.acc, bold: true, valign: "middle" }),
+        text(k, { x: 26, y: 25, w, h: 40 }, d.question, 34, 16, { ...serif(k), hex: p.onDark }),
         ...(d.hint.trim()
           ? [
-              rect(26, 72, 68, 15, p.dark2, k.look.radius),
+              rect(26, 72, w, 15, p.dark2, k.look.radius),
               icon("lightbulb", 28.5, 75.5, 4, p.acc),
-              text(k, { x: 34.5, y: 72, w: 57, h: 15 }, d.hint, 16, 10, { hex: p.soft, valign: "middle", italic: true }),
+              text(k, { x: 34.5, y: 72, w: w - 11, h: 15 }, d.hint, 16, 10, { hex: p.soft, valign: "middle", italic: true }),
             ]
           : []),
+        ...(url ? disc(73, 22, 22, url) : []),
       ]);
     }
 
@@ -543,9 +602,12 @@ function dataPages(spec: DataSlide, pkg: TopicPackage, l: LookCopy, k: Kit): Loo
     // Задания карточками и плашка со «спасибо»
     case "homework": {
       const d = data(spec);
+      const list: Box = { x: A.x, y: A.y, w: A.w, h: A.h - 19 };
+      const side = d.lines.length <= 3 ? aside(k, list, "side", 0.24) : { A: list, els: [] };
       return one(d.title, [
         ...head(d.title),
-        ...rows(k, d.lines, { x: A.x, y: A.y, w: A.w, h: A.h - 19 }, "number"),
+        ...side.els,
+        ...rows(k, d.lines, side.A, "number"),
         ...callout(k, { x: A.x, y: A.y + A.h - 15, w: A.w, h: 15 }, d.thanks, iconAt(0, "star"), true),
       ]);
     }
@@ -553,6 +615,12 @@ function dataPages(spec: DataSlide, pkg: TopicPackage, l: LookCopy, k: Kit): Loo
 }
 
 // ——— Семь оформлений ———
+
+/** Титул: с иллюстрацией по теме — withUrl, без неё — without (обычная иконка) */
+function withArt(k: Kit, withUrl: (url: string) => SlideElement[], without: () => SlideElement[] = () => []): SlideElement[] {
+  const url = k.art("title");
+  return url ? withUrl(url) : without();
+}
 
 const pageNo = (k: Kit, b: Box, hex = k.p.muted): Text => text(k, b, String(k.n), 10, 10, { hex, align: "center", valign: "middle" });
 
@@ -570,6 +638,7 @@ const beles: Look = {
   title: (d, k) => [
     rect(0, 0, 100, 100, k.p.dark),
     rect(64, 34, 48, sq(48), k.p.dark2, "full"),
+    ...withArt(k, (url) => disc(67, 30, 27, url)),
     rect(80, -18, 28, sq(28), k.p.acc, "full"),
     icon("graduation", 85, 5, 10, k.p.onAcc),
     ...(d.kicker.trim() ? [text(k, { x: 6, y: 16, w: 60, h: 7 }, upper(d.kicker, k), 14, 10, { hex: k.p.acc, bold: true, valign: "bottom" })] : []),
@@ -604,7 +673,7 @@ const syzba: Look = {
   title: (d, k) => [
     rect(0, 0, 56, 100, k.p.dark),
     rect(56, 0, 44, 100, k.p.light),
-    icon("lightbulb", 70, 26, 16, mix(k.p.dark, k.p.light, 0.55)),
+    ...withArt(k, (url) => [art({ x: 62, y: 10, w: 32, h: 46 }, url)], () => [icon("lightbulb", 70, 26, 16, mix(k.p.dark, k.p.light, 0.55))]),
     ...(d.kicker.trim() ? [rect(6, 14, 30, 7, k.p.dark, true, mix(k.p.onDark, k.p.dark, 0.35)), text(k, { x: 7, y: 14, w: 28, h: 7 }, d.kicker, 12, 8, { hex: k.p.onDark, align: "center", valign: "middle" })] : []),
     text(k, { x: 6, y: 26, w: 44, h: 40 }, d.topic, 40, 22, { bold: true, hex: k.p.onDark, valign: "middle" }),
     ...(d.author.trim() ? [text(k, { x: 6, y: 80, w: 44, h: 8 }, d.author, 14, 10, { hex: k.p.soft, valign: "middle" })] : []),
@@ -635,7 +704,7 @@ const journal: Look = {
   title: (d, k) => [
     rect(58, 0, 42, 100, k.p.dark),
     rect(0, 0, 58, 100, k.p.light),
-    icon("book", 21, 30, 16, mix(k.p.dark, k.p.light, 0.6)),
+    ...withArt(k, (url) => [art({ x: 8, y: 12, w: 42, h: 76 }, url)], () => [icon("book", 21, 30, 16, mix(k.p.dark, k.p.light, 0.6))]),
     ...(d.kicker.trim() ? [text(k, { x: 62, y: 18, w: 34, h: 6 }, upper(d.kicker, k), 12, 8, { hex: k.p.acc, bold: true })] : []),
     text(k, { x: 62, y: 26, w: 34, h: 40 }, d.topic, 30, 18, { ...serif(k), hex: k.p.onDark, valign: "middle" }),
     rect(62, 70, 7, 0.9, k.p.acc),
@@ -660,8 +729,11 @@ const mosaic: Look = {
     ...(d.kicker.trim() ? [text(k, { x: 8, y: 12, w: 47, h: 6 }, upper(d.kicker, k), 12, 8, { hex: mix(k.p.onDark, k.p.dark, 0.3), bold: true })] : []),
     text(k, { x: 8, y: 40, w: 47, h: 36 }, d.topic, 40, 22, { bold: true, hex: k.p.onDark, valign: "bottom" }),
     ...(d.author.trim() ? [text(k, { x: 8, y: 79, w: 47, h: 9 }, d.author, 14, 10, { hex: mix(k.p.onDark, k.p.dark, 0.3), valign: "middle" })] : []),
-    rect(61, 6, 35, 42, k.p.acc, true),
-    icon("star", 71, 12, 15, k.p.onAcc),
+    ...withArt(
+      k,
+      (url) => [rect(61, 6, 35, 42, "FFFFFF", true), art({ x: 63.5, y: 9, w: 30, h: 36 }, url)],
+      () => [rect(61, 6, 35, 42, k.p.acc, true), icon("star", 71, 12, 15, k.p.onAcc)],
+    ),
     rect(61, 52, 16, 42, "8FD8C0", true),
     icon("lightbulb", 64, 64, 10, k.p.text),
     rect(80, 52, 16, 42, "FFD86B", true),
@@ -695,6 +767,8 @@ const official: Look = {
   title: (d, k) => [
     rect(0, 0, 100, 2.4, k.p.dark),
     rect(0, 3.2, 100, 0.25, k.p.acc),
+    // Бледный фон за текстом — строгому отчёту не мешает
+    ...withArt(k, (url) => [art({ x: 22, y: 12, w: 56, h: 74 }, url, 0.1)]),
     rect(46, 14, 8, sq(8), k.p.bg, "full", k.p.dark),
     icon("school", 47.8, 14 + sq(1.8), 4.4, k.p.dark),
     ...(d.kicker.trim() ? [text(k, { x: 10, y: 31, w: 80, h: 6 }, d.kicker, 14, 10, { hex: k.p.muted, align: "center", valign: "middle" })] : []),
@@ -769,7 +843,7 @@ const method: Look = {
     text(k, { x: 8, y: 28, w: 56, h: 36 }, d.topic, 38, 20, { bold: true, face: k.look.fonts.heading, hex: k.p.text, valign: "middle" }),
     rect(8, 67, 8, 0.8, k.p.acc),
     ...(d.author.trim() ? [text(k, { x: 8, y: 71, w: 56, h: 10 }, d.author, 16, 10, { hex: k.p.muted })] : []),
-    icon("messages", 76, 30, 16, mix(k.p.onDark, k.p.dark, 0.6)),
+    ...withArt(k, (url) => disc(72, 22, 24, url), () => [icon("messages", 76, 30, 16, mix(k.p.onDark, k.p.dark, 0.6))]),
     rect(74, 72, 20, 0.3, mix(k.p.onDark, k.p.dark, 0.6)),
   ],
 };
@@ -788,11 +862,24 @@ export function lookSlides(
   // Шрифт, выбранный учителем, заменяет шрифты дизайна
   const def = pkg.font ? { ...looks[look], fonts: { heading: pkg.font, body: pkg.font } } : looks[look];
   const p = palette(template, def.fallbackAcc);
+  // Картинки, уже стоящие на слайдах с рисунком, украшения не повторяют
+  const taken = specs.map((s) =>
+    isData(s) && (s.kind === "text-image" || s.kind === "big-image") ? (slideData(pkg, s as never) as { image?: { url?: string } }).image?.url : undefined,
+  );
+  const pick = decorFor(pkg, taken);
   let n = 0;
   return specs.flatMap((spec) => {
     // Номер слайда нужен заранее (у «Сызба» и «Әдістемелік» он в заголовке)
     const start = n;
-    const kit = (i: number): Kit => ({ p, look: def, language: pkg.language, topic: pkg.topic, n: start + i + 1 });
+    const kit = (i: number): Kit => ({
+      p,
+      look: def,
+      language: pkg.language,
+      topic: pkg.topic,
+      n: start + i + 1,
+      art: (slot) => pick(`${spec.id}:${slot}`),
+      arts: (slot, queries) => pick.each(`${spec.id}:${slot}`, queries),
+    });
     const pages = isData(spec) ? dataPagesNumbered(spec, pkg, l, kit) : contentPagesNumbered(spec.kind as ContentKind, pkg, l, kit);
     n += pages.length;
     return pages.map((page, i) => ({
