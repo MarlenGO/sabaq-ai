@@ -1,0 +1,771 @@
+[
+ {
+  "id": "blue",
+  "file": "all-about-science-technology.svg",
+  "mode": "clusters",
+  "gap": 1,
+  "items": {
+   "blue-earth": [
+    0
+   ],
+   "blue-rocket": [
+    1
+   ],
+   "blue-radiation-sign": [
+    2
+   ],
+   "blue-flasks": [
+    3
+   ],
+   "blue-telescope": [
+    4
+   ],
+   "blue-saturn": [
+    5
+   ],
+   "blue-moon-crescent": [
+    6
+   ],
+   "blue-sun": [
+    7
+   ],
+   "blue-shooting-star": [
+    8
+   ],
+   "blue-flask-reaction": [
+    9
+   ],
+   "blue-moon-craters": [
+    10
+   ],
+   "blue-globe": [
+    11
+   ],
+   "blue-atom": [
+    12
+   ],
+   "blue-satellite": [
+    13
+   ],
+   "blue-fire": [
+    14
+   ],
+   "blue-test-tubes": [
+    15
+   ],
+   "blue-magnet": [
+    16
+   ],
+   "blue-dna": [
+    17
+   ],
+   "blue-laptop": [
+    18
+   ]
+  }
+ },
+ {
+  "id": "col",
+  "file": "coloured-science-elements.svg",
+  "mode": "rects",
+  "px": 1400,
+  "noShared": [
+   "col-rocket"
+  ],
+  "items": {
+   "col-flasks": [
+    [
+     90,
+     60,
+     295,
+     280
+    ]
+   ],
+   "col-dna": [
+    [
+     495,
+     65,
+     175,
+     280
+    ]
+   ],
+   "col-molecule": [
+    [
+     785,
+     75,
+     270,
+     280
+    ]
+   ],
+   "col-microscope": [
+    [
+     1118,
+     50,
+     215,
+     290
+    ]
+   ],
+   "col-computer": [
+    [
+     60,
+     448,
+     355,
+     232
+    ]
+   ],
+   "col-rocket": [
+    [
+     438,
+     400,
+     290,
+     330
+    ]
+   ],
+   "col-syringe": [
+    [
+     438,
+     730,
+     290,
+     250
+    ]
+   ],
+   "col-magnet": [
+    [
+     1133,
+     440,
+     175,
+     205
+    ]
+   ],
+   "col-gears": [
+    [
+     780,
+     415,
+     280,
+     265
+    ]
+   ],
+   "col-atom-black": [
+    [
+     100,
+     758,
+     250,
+     235
+    ]
+   ],
+   "col-compass-ruler": [
+    [
+     757,
+     733,
+     315,
+     265
+    ]
+   ],
+   "col-dropper": [
+    [
+     1087,
+     748,
+     270,
+     230
+    ]
+   ],
+   "col-solar-system": [
+    [
+     62,
+     1040,
+     328,
+     305
+    ]
+   ],
+   "col-atom-color": [
+    [
+     457,
+     1045,
+     303,
+     270
+    ]
+   ],
+   "col-puzzle-question": [
+    [
+     786,
+     1058,
+     265,
+     255
+    ]
+   ]
+  }
+ },
+ {
+  "id": "phys",
+  "file": "physics-classroom-equipment.svg",
+  "mode": "rects",
+  "px": 763.08,
+  "items": {
+   "phys-prism-spectrum": [
+    [
+     0,
+     0,
+     260,
+     160
+    ]
+   ],
+   "phys-atom-model": [
+    [
+     318,
+     0,
+     170,
+     170
+    ]
+   ],
+   "phys-ammeter": [
+    [
+     561,
+     23,
+     170,
+     140
+    ]
+   ],
+   "phys-spring-dynamometer": [
+    [
+     31,
+     222,
+     95,
+     386
+    ]
+   ],
+   "phys-electric-generator": [
+    [
+     202,
+     202,
+     304,
+     200
+    ]
+   ],
+   "phys-newtons-cradle": [
+    [
+     565,
+     222,
+     198,
+     178
+    ]
+   ],
+   "phys-oscilloscope": [
+    [
+     167,
+     465,
+     237,
+     157
+    ]
+   ],
+   "phys-tuning-fork": [
+    [
+     443,
+     425,
+     135,
+     190
+    ]
+   ],
+   "phys-magnet-field": [
+    [
+     598,
+     425,
+     165,
+     190
+    ]
+   ]
+  }
+ },
+ {
+  "id": "lab",
+  "file": "science-chemistry-physics-scientific-laboratory-equipment-colored-sketch-banner-set-isolated-vector-.svg",
+  "mode": "rects",
+  "px": 1400,
+  "drop": [
+   0,
+   1,
+   2,
+   382,
+   383,
+   384,
+   385
+  ],
+  "noShared": [
+   "lab-retort-spirit-lamp"
+  ],
+  "items": {
+   "lab-atom": [
+    [
+     90,
+     60,
+     335,
+     340
+    ]
+   ],
+   "lab-test-tube": [
+    [
+     478,
+     155,
+     70,
+     280
+    ]
+   ],
+   "lab-microscope-sketch": [
+    [
+     600,
+     30,
+     220,
+     405
+    ]
+   ],
+   "lab-pipette": [
+    [
+     865,
+     80,
+     70,
+     335
+    ]
+   ],
+   "lab-radiation-sign": [
+    [
+     975,
+     60,
+     335,
+     345
+    ]
+   ],
+   "lab-retort-spirit-lamp": [
+    [
+     35,
+     570,
+     200,
+     330
+    ]
+   ],
+   "lab-gas-collection": [
+    [
+     230,
+     640,
+     575,
+     260
+    ]
+   ],
+   "lab-flasks-mixing": [
+    [
+     815,
+     575,
+     275,
+     290
+    ]
+   ],
+   "lab-flask-beaker": [
+    [
+     1100,
+     640,
+     265,
+     235
+    ]
+   ],
+   "lab-retort-stand": [
+    [
+     140,
+     1005,
+     225,
+     300
+    ],
+    [
+     140,
+     1280,
+     190,
+     90
+    ]
+   ],
+   "lab-wimshurst-machine": [
+    [
+     480,
+     960,
+     390,
+     410
+    ]
+   ],
+   "lab-balance-scale": [
+    [
+     900,
+     1120,
+     355,
+     235
+    ]
+   ]
+  }
+ },
+ {
+  "id": "subj",
+  "file": "different-school-subjects-vector-illustrations-set.svg",
+  "mode": "clusters",
+  "gap": 0,
+  "items": {
+   "subj-math": [
+    2
+   ],
+   "subj-informatics": [
+    0
+   ],
+   "subj-physics": [
+    3
+   ],
+   "subj-history": [
+    1
+   ],
+   "subj-biology": [
+    44
+   ],
+   "subj-sport": [
+    45
+   ],
+   "subj-english": [
+    46
+   ],
+   "subj-music": [
+    47
+   ],
+   "subj-art": [
+    48
+   ],
+   "subj-chemistry": [
+    90
+   ],
+   "subj-literature": [
+    91
+   ],
+   "subj-geography": [
+    80
+   ],
+   "subj-alphabet": [
+    86
+   ]
+  }
+ },
+ {
+  "id": "scn",
+  "file": "school-subjects-compositions-set.svg",
+  "mode": "rects",
+  "px": 1400,
+  "items": {
+   "scn-physics": [
+    [
+     40,
+     55,
+     410,
+     250
+    ]
+   ],
+   "scn-math": [
+    [
+     500,
+     90,
+     420,
+     215
+    ]
+   ],
+   "scn-chemistry": [
+    [
+     955,
+     55,
+     405,
+     245
+    ]
+   ],
+   "scn-history": [
+    [
+     40,
+     395,
+     405,
+     210
+    ]
+   ],
+   "scn-literature": [
+    [
+     505,
+     390,
+     405,
+     215
+    ]
+   ],
+   "scn-language": [
+    [
+     955,
+     385,
+     405,
+     220
+    ]
+   ],
+   "scn-sport": [
+    [
+     40,
+     660,
+     405,
+     245
+    ]
+   ],
+   "scn-biology": [
+    [
+     505,
+     660,
+     405,
+     245
+    ]
+   ],
+   "scn-geography": [
+    [
+     955,
+     665,
+     405,
+     240
+    ]
+   ],
+   "scn-art": [
+    [
+     40,
+     990,
+     405,
+     230
+    ]
+   ],
+   "scn-informatics": [
+    [
+     505,
+     990,
+     405,
+     230
+    ]
+   ],
+   "scn-music": [
+    [
+     955,
+     975,
+     405,
+     265
+    ]
+   ]
+  }
+ },
+ {
+  "id": "obs",
+  "file": "observatory-icons-set-with-planetarium-symbols-flat-isolated-vector-ilustration.svg",
+  "mode": "clusters",
+  "gap": 0,
+  "items": {
+   "obs-scientist-moon-globe": [
+    0
+   ],
+   "obs-woman": [
+    1
+   ],
+   "obs-planetarium-projector": [
+    2
+   ],
+   "obs-big-telescope": [
+    3
+   ],
+   "obs-radio-telescope": [
+    4
+   ],
+   "obs-observatory-tower": [
+    5
+   ],
+   "obs-orrery": [
+    6
+   ],
+   "obs-observatory-dome": [
+    7
+   ],
+   "obs-earth-moon-orbit": [
+    8
+   ],
+   "obs-planet-satellite": [
+    9
+   ],
+   "obs-comet": [
+    10
+   ],
+   "obs-scientist-pointing": [
+    11
+   ],
+   "obs-ringed-planet": [
+    12
+   ],
+   "obs-telescope": [
+    13
+   ],
+   "obs-boy": [
+    14
+   ],
+   "obs-girl": [
+    15
+   ],
+   "obs-boy-telescope": [
+    16
+   ],
+   "obs-planet-jupiter": [
+    17
+   ],
+   "obs-planet-mars": [
+    18
+   ]
+  }
+ },
+ {
+  "id": "retro",
+  "file": "science-retro-concept-set-with-cartoon-education-objects.svg",
+  "mode": "clusters",
+  "gap": 1,
+  "items": {
+   "retro-math-tools": [
+    0
+   ],
+   "retro-physics-electricity": [
+    1
+   ],
+   "retro-chemistry-lab": [
+    2,
+    4
+   ],
+   "retro-geography": [
+    3
+   ],
+   "retro-biology-microscope": [
+    5
+   ],
+   "retro-astronomy": [
+    6
+   ]
+  }
+ },
+ {
+  "id": "vintage",
+  "file": "vintage-science-education-background-theme.svg",
+  "mode": "rects",
+  "px": 1200,
+  "dropFill": [
+   "#dcdab1",
+   "#cdca96",
+   "#9ea99c",
+   "#949e8a"
+  ],
+  "noShared": [
+   "vin-protractor",
+   "vin-test-tube",
+   "vin-graduation-cap",
+   "vin-gear",
+   "vin-water-drop",
+   "vin-cloud",
+   "vin-virus",
+   "vin-flask",
+   "vin-magnifier",
+   "vin-microscope",
+   "vin-clipboard",
+   "vin-head-gears"
+  ],
+  "items": {
+   "vin-protractor": [
+    [
+     55,
+     70,
+     185,
+     130
+    ]
+   ],
+   "vin-test-tube": [
+    [
+     265,
+     145,
+     105,
+     180
+    ]
+   ],
+   "vin-graduation-cap": [
+    [
+     645,
+     70,
+     250,
+     130
+    ]
+   ],
+   "vin-gear": [
+    [
+     960,
+     55,
+     170,
+     170
+    ]
+   ],
+   "vin-water-drop": [
+    [
+     85,
+     215,
+     80,
+     130
+    ]
+   ],
+   "vin-cloud": [
+    [
+     450,
+     215,
+     180,
+     75
+    ]
+   ],
+   "vin-virus": [
+    [
+     170,
+     325,
+     110,
+     110
+    ]
+   ],
+   "vin-flask": [
+    [
+     830,
+     310,
+     160,
+     220
+    ]
+   ],
+   "vin-magnifier": [
+    [
+     45,
+     550,
+     125,
+     180
+    ]
+   ],
+   "vin-microscope": [
+    [
+     335,
+     505,
+     145,
+     225
+    ]
+   ],
+   "vin-clipboard": [
+    [
+     650,
+     500,
+     160,
+     190
+    ]
+   ],
+   "vin-head-gears": [
+    [
+     960,
+     555,
+     185,
+     165
+    ]
+   ]
+  },
+  "dropTags": [
+   "use",
+   "g"
+  ]
+ }
+]

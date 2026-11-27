@@ -4,6 +4,8 @@ import { buildSlides, SLIDE_H_PT, SLIDE_W_PT, type SlideElement } from "./layout
 import { iconSvg, rasterizeInBrowser, type Rasterize } from "./icons";
 import { templateOf, type SlideTemplate } from "./templates";
 import { colorOf } from "./elements";
+import { illustrationInBrowser, type LoadIllustration, type Picture } from "./illustration-png";
+import { isIllustration } from "../lib/illustration-url";
 
 // «Художник» для PowerPoint: рисует те же элементы, что SlideCanvas, через pptxgenjs.
 // Файл собирается прямо в браузере, сервер и AI для этого не нужны.
@@ -14,7 +16,14 @@ const pct = (n: number) => `${n}%` as const;
 const boxOf = (el: SlideElement) => ({ x: pct(el.x), y: pct(el.y), w: pct(el.w), h: pct(el.h) });
 const iconKey = (name: string, color: string) => `${name}-${color}`;
 
-function draw(pptx: PptxGenJS, slide: Slide, el: SlideElement, template: SlideTemplate, icons: Map<string, string>) {
+function draw(
+  pptx: PptxGenJS,
+  slide: Slide,
+  el: SlideElement,
+  template: SlideTemplate,
+  icons: Map<string, string>,
+  pictures: Map<string, Picture>,
+) {
   const box = boxOf(el);
 
   if (el.type === "rect") {
@@ -46,6 +55,25 @@ function draw(pptx: PptxGenJS, slide: Slide, el: SlideElement, template: SlideTe
   if (el.type === "icon") {
     const data = icons.get(iconKey(el.name, colorOf(el, template)));
     if (data) slide.addImage({ ...box, data });
+    return;
+  }
+
+  // Своя иллюстрация: PNG целиком внутри рамки (как object-fit: contain), без подписи
+  if (el.type === "image" && isIllustration(el.src)) {
+    const picture = pictures.get(el.src);
+    if (!picture) return;
+    const frame = { x: (el.x / 100) * 10, y: (el.y / 100) * 5.625, w: (el.w / 100) * 10, h: (el.h / 100) * 5.625 };
+    const scale = Math.min(frame.w / picture.w, frame.h / picture.h);
+    const w = picture.w * scale;
+    const h = picture.h * scale;
+    slide.addImage({
+      data: picture.data,
+      x: frame.x + (frame.w - w) / 2,
+      y: frame.y + (frame.h - h) / 2,
+      w,
+      h,
+      ...(el.fade !== undefined && el.fade < 1 ? { transparency: Math.round((1 - el.fade) * 100) } : {}),
+    });
     return;
   }
 
@@ -112,6 +140,7 @@ export async function buildPptx(
   pkg: TopicPackage,
   rasterize: Rasterize,
   template?: SlideTemplate,
+  loadIllustration: LoadIllustration = illustrationInBrowser,
 ) {
   const pptx = new PptxGenJSClass();
   pptx.layout = "LAYOUT_16x9";
@@ -127,6 +156,14 @@ export async function buildPptx(
     const color = colorOf(el, t);
     const key = iconKey(el.name, color);
     if (!icons.has(key)) icons.set(key, await rasterize(iconSvg(el.name, color)));
+  }
+
+  // Свои иллюстрации (SVG) — в PNG, чтобы открывались и в старом PowerPoint
+  const pictures = new Map<string, Picture>();
+  for (const el of slides.flatMap((s) => s.elements)) {
+    if (el.type !== "image" || !isIllustration(el.src) || pictures.has(el.src)) continue;
+    const picture = await loadIllustration(el.src).catch(() => null);
+    if (picture) pictures.set(el.src, picture);
   }
 
   slides.forEach((spec, index) => {
@@ -154,7 +191,7 @@ export async function buildPptx(
       slide = pptx.addSlide();
     }
     slide.background = { color: t.colors.background };
-    for (const el of spec.elements) draw(pptx, slide, el, t, icons);
+    for (const el of spec.elements) draw(pptx, slide, el, t, icons, pictures);
   });
 
   return pptx;

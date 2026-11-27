@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { AiPart, aiRequestSchema } from "@/types/ai";
 import {
   jeopardySchema,
-  layoutSchemas,
+  aiLayoutSchemas,
   packageContentSchema,
   quizQuestionSchema,
   trueFalseSchema,
@@ -44,7 +44,7 @@ const partSchemas: Record<Exclude<AiPart, "deck">, z.ZodType> = {
   facts: packageContentSchema.pick({ keyFacts: true }),
   examples: packageContentSchema.pick({ examples: true }),
   terms: packageContentSchema.pick({ terms: true }),
-  ...layoutSchemas,
+  ...aiLayoutSchemas,
   quiz: quizQuestionSchema,
   trueFalse: trueFalseSchema,
   jeopardy: z.object({ question: z.string().trim().min(1), answer: z.string().trim().min(1) }),
@@ -63,7 +63,7 @@ const deckSlides = (pkg: TopicPackage) =>
 /** Все слайды-заготовки одним запросом: { id слайда: данные } → кладётся в pkg.deck */
 export function generateDeck(pkg: TopicPackage): Promise<Record<string, Record<string, unknown>>> {
   const slides = deckSlides(pkg);
-  const schema = z.object(Object.fromEntries(slides.map((s) => [s.id, layoutSchemas[s.kind]])));
+  const schema = z.object(Object.fromEntries(slides.map((s) => [s.id, aiLayoutSchemas[s.kind]])));
   return generateJson(schema, systemPrompt(pkg.language, pkg.grade), deckPrompt(pkg, slides)) as Promise<
     Record<string, Record<string, unknown>>
   >;
