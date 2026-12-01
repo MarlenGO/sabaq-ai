@@ -31,7 +31,7 @@ export async function GET() {
 // В «Тарих» пишем, по чему его найти в кэше, а копию с полями формы — в «Менің құжаттарым»
 // (таблица documents, дальше автосохранение PUT /api/documents/[id]).
 // Ответ AI кладём в общий кэш, чтобы та же тема у другого учителя была мгновенной.
-// { word: ҚМЖ } — собрать готовый ҚМЖ в Word по шаблону (без AI): тот же JSON, что на листе.
+// { word: ҚМЖ, landscape? } — собрать готовый ҚМЖ в Word по шаблону (без AI): тот же JSON, что на листе.
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return apiError("unauthorized", 401);
@@ -40,7 +40,8 @@ export async function POST(request: Request) {
   if (body?.word) {
     const parsed = kmzhDocSchema.safeParse(body.word);
     if (!parsed.success) return apiError("badRequest", 400);
-    return new Response(new Uint8Array(fillKmzh(parsed.data)), {
+    // Шаблон альбомный; «Кітап» в переключателе — повернуть лист и сузить таблицы
+    return new Response(new Uint8Array(fillKmzh(parsed.data, { portrait: body.landscape === false })), {
       headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
     });
   }
