@@ -150,6 +150,8 @@ export const docFieldsSchema = documentRequestSchema.omit({ kind: true, again: t
   teacher: z.string().max(200).default(""),
   school: z.string().max(300).default(""),
   date: z.string().max(60).default(""),
+  /** Ориентация листа («Кітап / Альбом»); нет — как у вида документа по умолчанию */
+  orientation: z.enum(["portrait", "landscape"]).optional(),
 });
 export type DocFields = z.infer<typeof docFieldsSchema>;
 
