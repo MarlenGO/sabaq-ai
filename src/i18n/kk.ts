@@ -140,6 +140,8 @@ export const kk = {
     presentation: "Презентация",
     game: "Ойын",
   },  docs: {
+    orientation: "Парақ бағыты",
+    orientations: { portrait: "Кітап (тік)", landscape: "Альбом (жатық)" },
     savedTo: "Құжат «Менің құжаттарым» бөлімінде сақталады",
     saving: "Сақтап жатырмын…",
     savedOk: "Сақталды",

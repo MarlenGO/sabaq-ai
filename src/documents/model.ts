@@ -61,6 +61,24 @@ export interface Doc {
   blocks: Block[];
 }
 
+/** Ширина текста на листе A4 в twips — поля как в docx.ts (альбом 1 см, книжный 1,5 + 2 см) */
+export const textWidth = (landscape: boolean) => (landscape ? 16838 - 567 * 2 : 11906 - 851 - 1134);
+
+/**
+ * Тот же документ на листе другой ориентации (переключатель «Кітап / Альбом»):
+ * колонки таблиц растягиваются или сжимаются пропорционально ширине листа.
+ * Сетку кроссворда не трогаем — у неё квадратные клетки своего размера.
+ */
+export function withOrientation(doc: Doc, landscape: boolean): Doc {
+  if (doc.landscape === landscape) return doc;
+  const k = textWidth(landscape) / textWidth(doc.landscape);
+  return {
+    ...doc,
+    landscape,
+    blocks: doc.blocks.map((b) => (b.type === "table" && !b.grid ? { ...b, columns: b.columns.map((w) => Math.round(w * k)) } : b)),
+  };
+}
+
 // ——— Помощники ———
 
 export const p = (text: string, extra: Omit<Para, "runs"> & { bold?: boolean; italic?: boolean } = {}): { type: "p" } & Para => {
