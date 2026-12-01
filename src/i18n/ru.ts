@@ -135,6 +135,8 @@ export const ru: Messages = {
     presentation: "Презентация",
     game: "Игра",
   },  docs: {
+    orientation: "Ориентация листа",
+    orientations: { portrait: "Книжная", landscape: "Альбомная" },
     savedTo: "Документ сохраняется в разделе «Мои документы»",
     saving: "Сохраняю…",
     savedOk: "Сохранено",

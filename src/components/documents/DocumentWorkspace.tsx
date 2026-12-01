@@ -8,6 +8,7 @@ import { docSchemas, lessonTypes, planTypes, testCounts, type DocData, type DocF
 import { docIcon } from "@/data/catalog";
 import { buildDocument, docTitle } from "@/documents/render";
 import { toHtmlBody, toPrintPage } from "@/documents/html";
+import { withOrientation } from "@/documents/model";
 import { DOCX_TYPE, toDocx } from "@/documents/docx";
 import { emptyDocument } from "@/documents/empty";
 import { emptyKmzh, kmzhAiSchema, type KmzhAi, type KmzhDoc } from "@/lib/kmzh/schema";
@@ -47,7 +48,10 @@ interface Draft {
   planType: DocumentRequest["planType"];
   lessonType: DocumentRequest["lessonType"];
   taskCount: DocumentRequest["taskCount"];
+  /** «Кітап / Альбом» — своя у каждого вида документа; нет — как у вида по умолчанию */
+  orientations: Partial<Record<DocKind, Orientation>>;
 }
+type Orientation = NonNullable<DocFields["orientation"]>;
 
 const emptyDraft: Draft = {
   topic: "",
@@ -65,6 +69,7 @@ const emptyDraft: Draft = {
   planType: "full",
   lessonType: "new",
   taskCount: 3,
+  orientations: {},
 };
 /** Поля ҚМЖ, которые учитель пишет сам: и в запросе, и в адресе из «Тарих» */
 const kmzhFields = ["section", "objective", "textbook", "value", "planType", "lessonType"] as const;
@@ -125,6 +130,7 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     teacher: d.teacher.trim(),
     school: d.school.trim(),
     date: d.date.trim(),
+    orientation: d.orientations?.[kind],
   });
 
   // Сохранённый документ мог остаться от старой версии схемы — проверяем
@@ -152,7 +158,7 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
   const suggested = useSaved
     ? [!draft.section.trim() && ("section" as const), !draft.objective.trim() && ("learning_objective" as const)].filter((x) => x !== false)
     : [];
-  const doc = isKmzh
+  const base = isKmzh
     ? kmzhPreview(kmzh)
     : buildDocument<DocKind>(kind, (useSaved ? saved : emptyDocument(kind, draft.language, draft.count)) as DocData[DocKind], {
         topic: draft.topic.trim() || "…",
@@ -163,6 +169,9 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
         school: draft.school,
         date: draft.date,
       });
+  // Ориентация листа: выбор учителя или как у вида документа (ҚМЖ — альбом, остальные — книжный)
+  const orientation: Orientation = draft.orientations?.[kind] ?? (base.landscape ? "landscape" : "portrait");
+  const doc = withOrientation(base, orientation === "landscape");
   const body = toHtmlBody(isKmzh ? kmzhPreview(kmzh, suggested) : doc);
 
   // Автосохранение в «Менің құжаттарым»: поля формы уходят на сервер через 800 мс после правки,
@@ -291,6 +300,7 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
         ...fields,
         mode: "ai",
         grade: grades.includes(fields.grade) ? fields.grade : 7,
+        orientations: { ...draft.orientations, [kind]: fields.orientation },
       };
       setDraft(next);
       savedFields.current = JSON.stringify(fieldsOf(next));
@@ -312,7 +322,7 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
       const response = await fetch("/api/documents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word: kmzh }),
+        body: JSON.stringify({ word: kmzh, landscape: doc.landscape }),
       }).catch(() => null);
       if (!response?.ok) {
         setError(t.form.netError);
@@ -415,6 +425,19 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
                   ]}
                 />
               )}
+            </Setting>
+            <Setting title={t.docs.orientation}>
+              <PopoverSelect
+                inline
+                alignRight
+                ariaLabel={t.docs.orientation}
+                value={orientation}
+                onChange={(value) => update({ orientations: { ...draft.orientations, [kind]: value } })}
+                options={(["portrait", "landscape"] as const).map((id) => ({
+                  value: id,
+                  label: t.docs.orientations[id],
+                }))}
+              />
             </Setting>
             <Setting title={t.form.gradeLabel}>
               <PopoverSelect
