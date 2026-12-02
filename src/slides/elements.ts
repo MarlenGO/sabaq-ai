@@ -27,8 +27,9 @@ export type SlideElement =
   /**
    * Картинка. С src — настоящее фото (из Wikimedia, с подписью автора credit).
    * Без src — место под картинку: в PowerPoint учитель нажимает на значок и выбирает фото.
+   * fade — непрозрачность своей иллюстрации-фона (0…1, по умолчанию 1)
    */
-  | (Box & { type: "image"; label: string; prompt: string; src?: string; credit?: string })
+  | (Box & { type: "image"; label: string; prompt: string; src?: string; credit?: string; fade?: number })
   | (Box & {
       type: "text";
       /** Один абзац или несколько (массив) */

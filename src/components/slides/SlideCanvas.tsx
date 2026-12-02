@@ -3,6 +3,7 @@ import { SLIDE_W_PT, type Slide, type SlideElement } from "@/slides/layout";
 import { iconDataUrl } from "@/slides/icons";
 import type { SlideTemplate } from "@/slides/templates";
 import { colorOf } from "@/slides/elements";
+import { isIllustration } from "@/lib/illustration-url";
 
 // «Художник» для браузера: рисует слайд из той же раскладки, что и PPTX.
 // Размеры в cqw (процент ширины слайда): 1 пункт = 100 / 720 cqw,
@@ -33,6 +34,12 @@ function Element({ el, template }: { el: SlideElement; template: SlideTemplate }
   if (el.type === "icon") {
     // eslint-disable-next-line @next/next/no-img-element -- иконка из data:-URL, оптимизация next/image не нужна
     return <img src={iconDataUrl(el.name, colorOf(el, template))} alt="" style={boxStyle(el)} />;
+  }
+
+  // Своя иллюстрация (SVG на прозрачном фоне): целиком, без обрезки, рамки и подписи
+  if (el.type === "image" && isIllustration(el.src)) {
+    // eslint-disable-next-line @next/next/no-img-element -- SVG из public/, оптимизация next/image не нужна
+    return <img src={el.src} alt="" style={{ ...boxStyle(el), objectFit: "contain", opacity: el.fade }} />;
   }
 
   if (el.type === "image" && el.src) {

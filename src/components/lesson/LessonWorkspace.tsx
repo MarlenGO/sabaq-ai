@@ -17,6 +17,7 @@ import { SlidePreview } from "@/components/slides/SlidePreview";
 import { DownloadPptxButton } from "@/components/slides/DownloadPptxButton";
 import { TemplatePicker } from "@/components/slides/TemplatePicker";
 import { FontPicker } from "@/components/slides/FontPicker";
+import { DecorPicker } from "@/components/slides/DecorPicker";
 import { DeckTypePicker, FillDeckButton } from "@/components/slides/DeckTypePicker";
 import { GamesPanel } from "./GamesPanel";
 import { AiProvider } from "./AiButton";
@@ -181,6 +182,7 @@ export function LessonWorkspace({ initial, tab, readOnly, copyable, game, aiEnab
                         onChange={(templateId) => update({ ...lesson, templateId })}
                       />
                       <FontPicker value={lesson.font} onChange={(font) => update({ ...lesson, font })} />
+                      <DecorPicker value={lesson.decor} onChange={(decor) => update({ ...lesson, decor })} />
                     </section>
                   )}
                   <DownloadPptxButton pkg={lesson} />

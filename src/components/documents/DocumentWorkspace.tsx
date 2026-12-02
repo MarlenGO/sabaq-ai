@@ -2,16 +2,44 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import type { Language, Subject } from "@/types/topic-package";
-import { docSchemas, lessonTypes, planTypes, testCounts, type DocData, type DocFields, type DocKind, type DocumentRequest, type MyDocument } from "@/types/documents";
+import {
+  docSchemas,
+  kmzhStructures,
+  lessonTypes,
+  planTypes,
+  testCounts,
+  type DocData,
+  type DocFields,
+  type DocKind,
+  type DocumentRequest,
+  type MyDocument,
+} from "@/types/documents";
 import { docIcon } from "@/data/catalog";
 import { buildDocument, docTitle } from "@/documents/render";
 import { toHtmlBody, toPrintPage } from "@/documents/html";
 import { withOrientation } from "@/documents/model";
 import { DOCX_TYPE, toDocx } from "@/documents/docx";
 import { emptyDocument } from "@/documents/empty";
-import { emptyKmzh, kmzhAiSchema, type KmzhAi, type KmzhDoc } from "@/lib/kmzh/schema";
+import { designerTest } from "@/documents/designer/test";
+import { printPage } from "@/documents/designer/components";
+import { exactIllustration } from "@/lib/illustrations";
+import { illustrationUrl } from "@/lib/illustration-url";
+import { themeIds, themes, type ThemeId } from "@/themes";
+import {
+  emptyKmzh,
+  kmzhAiSchema,
+  type KmzhAi,
+  type KmzhDoc,
+} from "@/lib/kmzh/schema";
 import { kmzhPreview } from "@/lib/kmzh/preview";
 import { kk } from "@/i18n/kk";
 import { ru } from "@/i18n/ru";
@@ -21,7 +49,12 @@ import { useVoiceInput } from "@/lib/voice-input";
 import { FileText } from "lucide-static";
 import { Button } from "@/components/ui/Button";
 import { LucideIcon } from "@/components/ui/LucideIcon";
-import { ArrowLeftIcon, MicIcon, PencilIcon, SparkleIcon } from "@/components/ui/Icons";
+import {
+  ArrowLeftIcon,
+  MicIcon,
+  PencilIcon,
+  SparkleIcon,
+} from "@/components/ui/Icons";
 import { PopoverSelect } from "@/components/ui/Popover";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { subjectColors } from "@/components/home/SubjectBadge";
@@ -48,6 +81,10 @@ interface Draft {
   planType: DocumentRequest["planType"];
   lessonType: DocumentRequest["lessonType"];
   taskCount: DocumentRequest["taskCount"];
+  /** Только ҚМЖ: топтық/жұптық/жеке или блоки A/B/C */
+  structure: DocumentRequest["structure"];
+  /** Оформление листа (пока только тест): простое или дизайнерское */
+  theme: ThemeId;
   /** «Кітап / Альбом» — своя у каждого вида документа; нет — как у вида по умолчанию */
   orientations: Partial<Record<DocKind, Orientation>>;
 }
@@ -69,10 +106,19 @@ const emptyDraft: Draft = {
   planType: "full",
   lessonType: "new",
   taskCount: 3,
+  structure: "groups",
+  theme: "simple",
   orientations: {},
 };
 /** Поля ҚМЖ, которые учитель пишет сам: и в запросе, и в адресе из «Тарих» */
-const kmzhFields = ["section", "objective", "textbook", "value", "planType", "lessonType"] as const;
+const kmzhFields = [
+  "section",
+  "objective",
+  "textbook",
+  "value",
+  "planType",
+  "lessonType",
+] as const;
 /** Последний документ AI: для какой темы/класса/языка (for), сам текст и его id в «Менің құжаттарым» */
 const noResult = { for: "", data: null as unknown, docId: "" };
 /** Пауза перед автосохранением: учитель допечатывает слово — запрос один */
@@ -85,7 +131,13 @@ const subjectNames = { kk: kk.subjects, ru: ru.subjects };
 
 // Документ: слева узкая форма (тема, язык, класс, AI или бланк), справа — лист A4.
 // Конструктора нет: что видно справа, то и скачивается в Word или идёт на печать.
-export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: DocKind }) {
+export function DocumentWorkspace({
+  subject,
+  kind,
+}: {
+  subject: Subject;
+  kind: DocKind;
+}) {
   const t = useT();
   const [stored, setDraft] = useStoredState("sabaq-doc", emptyDraft);
   const merged: Draft = { ...emptyDraft, ...stored };
@@ -97,20 +149,27 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     grade: grades.includes(merged.grade) ? merged.grade : 7,
     ...(onlyKazakh ? { language: "kk" as const } : {}),
   };
-  const [result, setResult] = useStoredState(`sabaq-doc-${kind}-${subject}`, noResult);
+  const [result, setResult] = useStoredState(
+    `sabaq-doc-${kind}-${subject}`,
+    noResult,
+  );
   const [loading, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const update = (patch: Partial<Draft>) => {
     setDraft({ ...draft, language: merged.language, ...patch });
     setError(null);
   };
-  const voice = useVoiceInput(draft.language, (text) => update({ topic: text }));
+  const voice = useVoiceInput(draft.language, (text) =>
+    update({ topic: text }),
+  );
   const hasTopic = draft.topic.trim().length >= 2;
   const isTest = kind === "test";
   const isKmzh = kind === "kmzh";
   const keyOf = (d: Draft) =>
     `${d.topic.trim().toLowerCase()}|${d.grade}|${d.language}${isTest ? `|${d.count}` : ""}${
-      isKmzh ? `|${kmzhFields.map((f) => d[f].trim().toLowerCase()).join("|")}${d.taskCount === 4 ? "|t4" : ""}` : ""
+      isKmzh
+        ? `|${kmzhFields.map((f) => d[f].trim().toLowerCase()).join("|")}${d.structure === "levels" ? "|abc" : d.taskCount === 4 ? "|t4" : ""}`
+        : ""
     }`;
   const requestKey = keyOf(draft);
   /** Поля формы для «Менің құжаттарым» (сохраняются вместе с ответом AI) */
@@ -127,6 +186,8 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     planType: d.planType,
     lessonType: d.lessonType,
     taskCount: d.taskCount,
+    structure: d.structure,
+    theme: d.theme,
     teacher: d.teacher.trim(),
     school: d.school.trim(),
     date: d.date.trim(),
@@ -135,15 +196,18 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
 
   // Сохранённый документ мог остаться от старой версии схемы — проверяем
   const saved = useMemo(() => {
-    const parsed = (isKmzh ? kmzhAiSchema : docSchemas[kind]).safeParse(result.data);
+    const parsed = (isKmzh ? kmzhAiSchema : docSchemas[kind]).safeParse(
+      result.data,
+    );
     return parsed.success ? parsed.data : null;
   }, [isKmzh, kind, result.data]);
-  const useSaved = draft.mode === "ai" && saved !== null && result.for === requestKey;
+  const useSaved =
+    draft.mode === "ai" && saved !== null && result.for === requestKey;
   const stale = draft.mode === "ai" && saved !== null && !useSaved && hasTopic;
 
   const title = docTitle(kind, draft.language);
   // ҚМЖ: один JSON (поля учителя + ответ AI) — из него и лист справа, и файл Word
-  const ai = (useSaved ? saved : emptyKmzh()) as KmzhAi;
+  const ai = (useSaved ? saved : emptyKmzh(draft.structure)) as KmzhAi;
   const kmzh: KmzhDoc = {
     ...ai,
     teacher_name: draft.teacher.trim(),
@@ -156,23 +220,60 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
   };
   // Бөлім и оқу мақсаты, которые предложил AI, на листе помечены «тексеріңіз» (в файл и печать пометка не идёт)
   const suggested = useSaved
-    ? [!draft.section.trim() && ("section" as const), !draft.objective.trim() && ("learning_objective" as const)].filter((x) => x !== false)
+    ? [
+        !draft.section.trim() && ("section" as const),
+        !draft.objective.trim() && ("learning_objective" as const),
+      ].filter((x) => x !== false)
     : [];
+  const docMeta = {
+    topic: draft.topic.trim() || "…",
+    grade: draft.grade,
+    language: draft.language,
+    subjectName: subjectNames[draft.language][subject],
+    teacher: draft.teacher,
+    school: draft.school,
+    date: draft.date,
+  };
   const base = isKmzh
     ? kmzhPreview(kmzh)
-    : buildDocument<DocKind>(kind, (useSaved ? saved : emptyDocument(kind, draft.language, draft.count)) as DocData[DocKind], {
-        topic: draft.topic.trim() || "…",
-        grade: draft.grade,
-        language: draft.language,
-        subjectName: subjectNames[draft.language][subject],
-        teacher: draft.teacher,
-        school: draft.school,
-        date: draft.date,
-      });
+    : buildDocument<DocKind>(
+        kind,
+        (useSaved
+          ? saved
+          : emptyDocument(
+              kind,
+              draft.language,
+              draft.count,
+            )) as DocData[DocKind],
+        docMeta,
+      );
   // Ориентация листа: выбор учителя или как у вида документа (ҚМЖ — альбом, остальные — книжный)
-  const orientation: Orientation = draft.orientations?.[kind] ?? (base.landscape ? "landscape" : "portrait");
+  const orientation: Orientation =
+    draft.orientations?.[kind] ?? (base.landscape ? "landscape" : "portrait");
   const doc = withOrientation(base, orientation === "landscape");
-  const body = toHtmlBody(isKmzh ? kmzhPreview(kmzh, suggested) : doc);
+  // Дизайнерский тест — своя вёрстка из тех же данных (только лист и печать; Word — простой)
+  const designer = isTest && draft.theme === "designer";
+  const art = useMemo(() => {
+    const found =
+      designer && draft.topic.trim()
+        ? exactIllustration(draft.topic, subject)
+        : undefined;
+    return found ? illustrationUrl(found.id) : undefined;
+  }, [designer, draft.topic, subject]);
+  const body = designer
+    ? designerTest(
+        (useSaved
+          ? saved
+          : emptyDocument(
+              "test",
+              draft.language,
+              draft.count,
+            )) as DocData["test"],
+        docMeta,
+        themes.designer,
+        art,
+      )
+    : toHtmlBody(isKmzh ? kmzhPreview(kmzh, suggested) : doc);
 
   // Автосохранение в «Менің құжаттарым»: поля формы уходят на сервер через 800 мс после правки,
   // пока лист справа — этот документ (тему поменяли — это уже другой документ, его надо создать)
@@ -195,11 +296,32 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     return () => clearTimeout(timer);
   }, [docId, fieldsJson]);
 
-  /** afterwards — что сделать после удачного ответа (отметить урок в «Жоспар») */
-  const generate = (from: Draft = draft, again = false, afterwards?: () => Promise<unknown>) =>
+  /** afterwards — что сделать после удачного ответа (отметить урок в «Жоспар»); fresh — «Басқа нұсқа» мимо кэша */
+  const generate = (
+    from: Draft = draft,
+    again = false,
+    afterwards?: () => Promise<unknown>,
+    fresh = false,
+  ) =>
     startTransition(async () => {
       setError(null);
-      const { topic, grade, language, count, section, objective, textbook, value, planType, lessonType, taskCount, teacher, school, date } = from;
+      const {
+        topic,
+        grade,
+        language,
+        count,
+        section,
+        objective,
+        textbook,
+        value,
+        planType,
+        lessonType,
+        taskCount,
+        structure,
+        teacher,
+        school,
+        date,
+      } = from;
       setOldFormat(false);
       const response = await fetch("/api/documents", {
         method: "POST",
@@ -218,16 +340,23 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
           planType,
           lessonType,
           taskCount,
+          structure,
           teacher,
           school,
           date,
           again,
+          fresh,
         }),
       }).catch(() => null);
       const data = await response?.json().catch(() => null);
       if (response?.ok && data?.data) {
         // Новый документ сразу лежит в «Менің құжаттарым» (docId); из «Тарих» (again) — прежний id, если был
-        const docId = typeof data.docId === "string" ? data.docId : again && result.for === keyOf(from) ? result.docId : "";
+        const docId =
+          typeof data.docId === "string"
+            ? data.docId
+            : again && result.for === keyOf(from)
+              ? result.docId
+              : "";
         savedFields.current = JSON.stringify(fieldsOf(from));
         setSaveState(docId ? "saved" : "idle");
         setResult({ for: keyOf(from), data: data.data, docId });
@@ -255,9 +384,14 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
       topic: fromHistory,
       grade: grades.includes(grade) ? grade : draft.grade,
       language: params.get("lang") === "ru" ? "ru" : "kk",
-      count: testCounts.includes(count as (typeof testCounts)[number]) ? count : draft.count,
-      ...Object.fromEntries(kmzhFields.map((f) => [f, params.get(f) ?? emptyDraft[f]])),
+      count: testCounts.includes(count as (typeof testCounts)[number])
+        ? count
+        : draft.count,
+      ...Object.fromEntries(
+        kmzhFields.map((f) => [f, params.get(f) ?? emptyDraft[f]]),
+      ),
       taskCount: params.get("tasks") === "4" ? 4 : 3,
+      structure: params.get("structure") === "levels" ? "levels" : "groups",
       date: params.get("date") ?? draft.date,
     };
     setDraft(next);
@@ -288,7 +422,9 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     startOpening(async () => {
       setError(null);
       setOldFormat(false);
-      const response = await fetch(`/api/documents/${openDoc}`).catch(() => null);
+      const response = await fetch(`/api/documents/${openDoc}`).catch(
+        () => null,
+      );
       const data = await response?.json().catch(() => null);
       if (!response?.ok || !data?.fields) {
         setError(data?.error ?? t.form.netError);
@@ -312,7 +448,10 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
   }, [openDoc]);
 
   // «ҚМЖ - Тақырып»: у ҚМЖ на обоих языках сайта приставка «ҚМЖ»
-  const fileName = `${isKmzh ? "ҚМЖ" : title} - ${draft.topic.trim() || t.docs.document}`.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 90);
+  const fileName =
+    `${isKmzh ? "ҚМЖ" : title} - ${draft.topic.trim() || t.docs.document}`
+      .replace(/[\\/:*?"<>|]+/g, " ")
+      .slice(0, 90);
 
   const downloadWord = async () => {
     // ҚМЖ собирает сервер по Word-шаблону из того же JSON, что на листе; остальные —
@@ -344,10 +483,21 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
     // Отдельное окно только с листом: в окне печати можно выбрать «Сохранить как PDF»
     const win = window.open("", "_blank");
     if (!win) return;
-    win.document.write(toPrintPage(doc));
+    // Картинка в баннере — по полному адресу: окно печати открыто без адреса сайта
+    win.document.write(
+      designer
+        ? printPage(
+            doc.title,
+            body.replaceAll('src="/', `src="${window.location.origin}/`),
+          )
+        : toPrintPage(doc),
+    );
+    // Печать — когда загрузятся картинки (событие load окна приходит после них)
+    win.addEventListener("load", () => {
+      win.focus();
+      win.print();
+    });
     win.document.close();
-    win.focus();
-    win.print();
   };
 
   const name = t.docs.kinds[kind].name;
@@ -364,12 +514,20 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
             {t.subjects[subject]}
           </Link>
           <div className="mt-1 flex items-center gap-3">
-            <span style={subjectColors(subject)} className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--tile) text-(--ink)">
-              <LucideIcon svg={docIcon[kind]} className="size-7 [&>svg]:stroke-[1.6]" />
+            <span
+              style={subjectColors(subject)}
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--tile) text-(--ink)"
+            >
+              <LucideIcon
+                svg={docIcon[kind]}
+                className="size-7 [&>svg]:stroke-[1.6]"
+              />
             </span>
             <div>
               <p className="text-footnote text-label-2">{t.docs.document}</p>
-              <h1 className="text-title2 font-extrabold tracking-tight">{name}</h1>
+              <h1 className="text-title2 font-extrabold tracking-tight">
+                {name}
+              </h1>
             </div>
           </div>
         </div>
@@ -393,17 +551,23 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
                 <button
                   type="button"
                   onClick={voice.listening ? voice.stop : voice.start}
-                  aria-label={voice.listening ? t.form.voiceStop : t.form.voiceStart}
+                  aria-label={
+                    voice.listening ? t.form.voiceStop : t.form.voiceStart
+                  }
                   title={t.form.voiceStart}
                   className={`absolute right-1.5 top-1.5 flex size-9 items-center justify-center rounded-lg transition ${
-                    voice.listening ? "animate-pulse bg-red text-white" : "text-accent hover:bg-accent/12"
+                    voice.listening
+                      ? "animate-pulse bg-red text-white"
+                      : "text-accent hover:bg-accent/12"
                   }`}
                 >
                   <MicIcon />
                 </button>
               )}
             </div>
-            {voice.listening && <p className="mt-2 text-subhead text-red">{t.form.listening}</p>}
+            {voice.listening && (
+              <p className="mt-2 text-subhead text-red">{t.form.listening}</p>
+            )}
           </Field>
 
           {/* Остальные настройки — один компактный список, как «Настройки» в iPhone:
@@ -411,7 +575,9 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
           <div className="divide-y divide-separator rounded-2xl border border-accent/25">
             <Setting title={t.form.contentLanguage}>
               {onlyKazakh ? (
-                <span className="px-2 text-callout font-semibold text-label-2">Қазақша</span>
+                <span className="px-2 text-callout font-semibold text-label-2">
+                  Қазақша
+                </span>
               ) : (
                 <PopoverSelect
                   inline
@@ -426,19 +592,26 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
                 />
               )}
             </Setting>
-            <Setting title={t.docs.orientation}>
-              <PopoverSelect
-                inline
-                alignRight
-                ariaLabel={t.docs.orientation}
-                value={orientation}
-                onChange={(value) => update({ orientations: { ...draft.orientations, [kind]: value } })}
-                options={(["portrait", "landscape"] as const).map((id) => ({
-                  value: id,
-                  label: t.docs.orientations[id],
-                }))}
-              />
-            </Setting>
+            {/* Дизайнерский тест рассчитан на книжный A4 — выбора ориентации нет */}
+            {!designer && (
+              <Setting title={t.docs.orientation}>
+                <PopoverSelect
+                  inline
+                  alignRight
+                  ariaLabel={t.docs.orientation}
+                  value={orientation}
+                  onChange={(value) =>
+                    update({
+                      orientations: { ...draft.orientations, [kind]: value },
+                    })
+                  }
+                  options={(["portrait", "landscape"] as const).map((id) => ({
+                    value: id,
+                    label: t.docs.orientations[id],
+                  }))}
+                />
+              </Setting>
+            )}
             <Setting title={t.form.gradeLabel}>
               <PopoverSelect
                 inline
@@ -504,22 +677,60 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
                     }))}
                   />
                 </Setting>
-                <Setting title={t.docs.taskCount}>
+                <Setting title={t.docs.structure}>
                   <PopoverSelect
                     inline
                     alignRight
-                    ariaLabel={t.docs.taskCount}
-                    value={String(draft.taskCount)}
-                    onChange={(value) => update({ taskCount: value === "4" ? 4 : 3 })}
-                    options={[3, 4].map((n) => ({
-                      value: String(n),
-                      label: t.docs.tasks(n),
+                    ariaLabel={t.docs.structure}
+                    value={draft.structure}
+                    onChange={(structure) => update({ structure })}
+                    options={kmzhStructures.map((id) => ({
+                      value: id,
+                      label: t.docs.structures[id],
                     }))}
                   />
                 </Setting>
+                {/* У блоков A/B/C всегда три задания */}
+                {draft.structure === "groups" && (
+                  <Setting title={t.docs.taskCount}>
+                    <PopoverSelect
+                      inline
+                      alignRight
+                      ariaLabel={t.docs.taskCount}
+                      value={String(draft.taskCount)}
+                      onChange={(value) =>
+                        update({ taskCount: value === "4" ? 4 : 3 })
+                      }
+                      options={[3, 4].map((n) => ({
+                        value: String(n),
+                        label: t.docs.tasks(n),
+                      }))}
+                    />
+                  </Setting>
+                )}
               </>
             )}
           </div>
+
+          {/* Оформление листа — пока только у теста */}
+          {isTest && (
+            <Field title={t.docs.theme}>
+              <SegmentedControl
+                ariaLabel={t.docs.theme}
+                value={draft.theme}
+                onChange={(theme) => update({ theme })}
+                options={themeIds.map((id) => ({
+                  value: id,
+                  label: t.docs.themes[id],
+                }))}
+              />
+              {draft.theme === "designer" && (
+                <p className="mt-2 px-1 text-footnote text-label-2">
+                  {t.docs.themeWordNote}
+                </p>
+              )}
+            </Field>
+          )}
 
           {/* AI жазады / Бос жоба — небольшой переключатель */}
           <SegmentedControl
@@ -545,10 +756,25 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
               {t.docs.extra}
             </summary>
             <div className="mt-3 flex flex-col gap-2.5">
-              <TextInput label={t.docs.teacher} value={draft.teacher} onChange={(teacher) => update({ teacher })} />
+              <TextInput
+                label={t.docs.teacher}
+                value={draft.teacher}
+                onChange={(teacher) => update({ teacher })}
+              />
               {/* В шаблоне ҚМЖ строки «Мектеп» нет */}
-              {!isKmzh && <TextInput label={t.docs.school} value={draft.school} onChange={(school) => update({ school })} />}
-              <TextInput label={t.docs.date} value={draft.date} onChange={(date) => update({ date })} placeholder="01.09.2026" />
+              {!isKmzh && (
+                <TextInput
+                  label={t.docs.school}
+                  value={draft.school}
+                  onChange={(school) => update({ school })}
+                />
+              )}
+              <TextInput
+                label={t.docs.date}
+                value={draft.date}
+                onChange={(date) => update({ date })}
+                placeholder="01.09.2026"
+              />
             </div>
           </details>
 
@@ -558,31 +784,64 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
               {loading ? t.docs.working : t.docs.make}
             </Button>
           )}
+          {/* ҚМЖ уже есть — новый вариант той же темы (другие приёмы и ситуации), мимо кэша; это новый документ в «Тарих» */}
+          {isKmzh && useSaved && (
+            <Button
+              type="button"
+              variant="tinted"
+              disabled={loading}
+              title={t.docs.anotherHint}
+              onClick={() => generate(draft, false, undefined, true)}
+            >
+              <SparkleIcon className={loading ? "animate-spin" : ""} />
+              {t.docs.another}
+            </Button>
+          )}
           {/* Скачать то, что сейчас на листе справа */}
           <div className="grid grid-cols-2 gap-2">
-            <FileButton label="Word" title={t.docs.word} onClick={downloadWord} />
+            <FileButton
+              label="Word"
+              title={t.docs.word}
+              onClick={downloadWord}
+            />
             <FileButton label="PDF" title={t.docs.print} onClick={print} />
           </div>
           {docId && (
-            <p className="flex flex-wrap items-center gap-x-2 px-1 text-footnote text-label-2" aria-live="polite">
-              <Link href="/documents" className="font-semibold text-accent hover:opacity-70">
+            <p
+              className="flex flex-wrap items-center gap-x-2 px-1 text-footnote text-label-2"
+              aria-live="polite"
+            >
+              <Link
+                href="/documents"
+                className="font-semibold text-accent hover:opacity-70"
+              >
                 {t.docs.savedTo}
               </Link>
               {saveState === "saving" && <span>· {t.docs.saving}</span>}
               {saveState === "saved" && <span>· {t.docs.savedOk}</span>}
-              {saveState === "error" && <span className="text-red">· {t.docs.saveError}</span>}
+              {saveState === "error" && (
+                <span className="text-red">· {t.docs.saveError}</span>
+              )}
             </p>
           )}
           {error && (
-            <div role="alert" className="rounded-2xl bg-red/10 p-4 text-subhead text-red">
+            <div
+              role="alert"
+              className="rounded-2xl bg-red/10 p-4 text-subhead text-red"
+            >
               {error}
             </div>
           )}
         </form>
       </div>
 
-      <section aria-label={t.docs.preview} className="min-w-0 lg:sticky lg:top-6">
-        <h2 className="mb-3 text-subhead font-semibold text-label-2">{t.docs.preview}</h2>
+      <section
+        aria-label={t.docs.preview}
+        className="min-w-0 lg:sticky lg:top-6"
+      >
+        <h2 className="mb-3 text-subhead font-semibold text-label-2">
+          {t.docs.preview}
+        </h2>
         {oldFormat && !loading && (
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl bg-orange/12 px-4 py-3">
             <p className="flex-1 text-subhead">{t.docs.oldFormat}</p>
@@ -592,12 +851,22 @@ export function DocumentWorkspace({ subject, kind }: { subject: Subject; kind: D
             </Button>
           </div>
         )}
-        {opening && <p className="mb-3 rounded-2xl bg-accent/10 px-4 py-3 text-subhead text-accent">{t.docs.loadingDoc}</p>}
+        {opening && (
+          <p className="mb-3 rounded-2xl bg-accent/10 px-4 py-3 text-subhead text-accent">
+            {t.docs.loadingDoc}
+          </p>
+        )}
         {draft.mode === "ai" && !useSaved && !oldFormat && !opening && (
-          <p className="mb-3 rounded-2xl bg-accent/10 px-4 py-3 text-subhead text-accent">{stale ? t.docs.stale : t.docs.previewHint}</p>
+          <p className="mb-3 rounded-2xl bg-accent/10 px-4 py-3 text-subhead text-accent">
+            {stale ? t.docs.stale : t.docs.previewHint}
+          </p>
         )}
         {/* Лист бумаги: всегда белый с чёрным текстом, и в тёмной теме — как будет на печати */}
-        <Sheet landscape={doc.landscape} html={body} dim={loading || opening} />
+        <Sheet
+          landscape={!designer && doc.landscape}
+          html={body}
+          dim={loading || opening}
+        />
       </section>
     </div>
   );
@@ -622,7 +891,12 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function TextInput(props: { label: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
+function TextInput(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-footnote text-label-2">{props.label}</span>
@@ -637,7 +911,15 @@ function TextInput(props: { label: string; value: string; onChange: (value: stri
 }
 
 /** Маленькая кнопка-«таблетка» со значком файла: Word или PDF */
-function FileButton({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
+function FileButton({
+  label,
+  title,
+  onClick,
+}: {
+  label: string;
+  title: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -660,19 +942,32 @@ const SHEET_PX = { landscape: 1123, portrait: 794 };
  * Лист рисуется в настоящую ширину A4 и уменьшается под колонку (как «по ширине страницы»
  * в Word), поэтому таблицы выглядят так же, как в файле, без прокрутки вбок.
  */
-function Sheet({ landscape, html, dim }: { landscape: boolean; html: string; dim: boolean }) {
+function Sheet({
+  landscape,
+  html,
+  dim,
+}: {
+  landscape: boolean;
+  html: string;
+  dim: boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const width = landscape ? SHEET_PX.landscape : SHEET_PX.portrait;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / width)));
+    const observer = new ResizeObserver(([entry]) =>
+      setScale(Math.min(1, entry.contentRect.width / width)),
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [width]);
   return (
-    <div ref={box} className="max-h-[calc(100dvh-8rem)] overflow-y-auto overflow-x-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5">
+    <div
+      ref={box}
+      className="max-h-[calc(100dvh-8rem)] overflow-y-auto overflow-x-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5"
+    >
       <div
         style={{ width, zoom: scale }}
         className={`px-10 py-9 transition-opacity ${dim ? "opacity-40" : ""}`}

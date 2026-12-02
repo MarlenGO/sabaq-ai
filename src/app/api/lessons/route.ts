@@ -47,6 +47,8 @@ export async function POST(request: Request) {
     let lesson: TopicPackage;
     if (cached) {
       lesson = { ...draft, ...cached.content, deck: cached.deck, source: "ai" };
+      // В старом кэше могли остаться пустые места или несуществующие картинки
+      lesson = await fillSlideImages(lesson);
     } else {
       if (hasAiKey() && !(await hasQuota(user))) return apiError("dailyLimit", 429);
       // Содержание темы и тексты слайдов-заготовок пишутся параллельно: так не дольше.
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
         hasAiKey() ? tracked(user.id, "deck", () => generateDeck(draft)).catch(() => undefined) : undefined,
       ]);
       lesson = { ...draft, ...content, source, deck };
-      // Картинки на слайды «текст + рисунок» и «большой рисунок» — из Wikimedia
+      // Картинки на слайды «текст + рисунок» и «большой рисунок» — из своей библиотеки иллюстраций
       lesson = await fillSlideImages(lesson);
       if (source === "ai") await putCached(key, { content, deck: lesson.deck });
     }

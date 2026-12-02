@@ -46,3 +46,6 @@ next-env.d.ts
 
 # проверочные файлы ҚМЖ
 /tmp/
+
+# Исходные наборы SVG (12 МБ), из них scripts/illustrations/cut.mjs режет public/illustrations/
+/svg/

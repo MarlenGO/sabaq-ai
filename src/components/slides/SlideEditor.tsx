@@ -13,6 +13,7 @@ import { SlideFields, slideAiPart } from "./SlideFields";
 import { AiButton } from "@/components/lesson/AiButton";
 import { TemplatePicker } from "./TemplatePicker";
 import { FontPicker } from "./FontPicker";
+import { DecorPicker } from "./DecorPicker";
 import type { AiPart } from "@/types/ai";
 
 // Конструктор презентации по слайдам, как в PowerPoint: слева (на телефоне — сверху)
@@ -86,6 +87,7 @@ export function SlideEditor({ pkg, onChange }: { pkg: TopicPackage; onChange: (p
               <TemplatePicker value={template.id} onChange={(templateId) => onChange({ ...pkg, templateId })} />
             </div>
             <FontPicker value={pkg.font} onChange={(font) => onChange({ ...pkg, font })} />
+            <DecorPicker value={pkg.decor} onChange={(decor) => onChange({ ...pkg, decor })} />
           </div>
         </div>
         <Card className="p-4 sm:p-6">

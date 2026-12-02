@@ -54,13 +54,14 @@ export async function POST(request: Request) {
 
   // Без ключа AI — пустой бланк, чтобы страница работала и в демо-режиме
   if (!hasAiKey()) {
-    return Response.json({ data: isKmzh ? emptyKmzh() : emptyDocument(req.kind, req.language, req.count), source: "demo" });
+    return Response.json({ data: isKmzh ? emptyKmzh(req.structure) : emptyDocument(req.kind, req.language, req.count), source: "demo" });
   }
 
   try {
     const key = documentKey(req);
     const schema = isKmzh ? kmzhAiSchema : (docSchemas[req.kind] as z.ZodType<DocData[DocKind]>);
-    const cached = await getCachedDocument<unknown>(schema, key);
+    // «Басқа нұсқа» (fresh): кэш не читаем, новый вариант заменит прежний в кэше
+    const cached = isKmzh && req.fresh ? null : await getCachedDocument<unknown>(schema, key);
     const generate = (): Promise<unknown> => (isKmzh ? generateKmzh(req) : generateDocument(req));
     const data = cached ?? (await hasQuota(user) ? await tracked(user.id, "document", generate) : null);
     if (!data) return apiError("dailyLimit", 429);
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
       // Своя копия учителя. Если таблицы ещё нет (SQL не запущен) — документ всё равно отдаём
       const fields = docFieldsSchema.safeParse({ ...body, ...req });
       if (fields.success) docId = await createDocument(user.id, req.kind, fields.data, data).catch(() => null);
-      const { kind: docKind, subject, topic, grade, language, count, section, objective, textbook, value, planType, lessonType, taskCount } = req;
+      const { kind: docKind, subject, topic, grade, language, count, section, objective, textbook, value, planType, lessonType, taskCount, structure } = req;
       await appendActivity(user.id, {
         type: "document",
         at: new Date().toISOString(),
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
         language,
         count,
         // ҚМЖ по шаблону: v2 и что учитель вписал сам — чтобы открыть из «Тарих» тот же план
-        ...(isKmzh ? { v: 2, section, objective, textbook, value, planType, lessonType, taskCount } : {}),
+        ...(isKmzh ? { v: 2, section, objective, textbook, value, planType, lessonType, taskCount, structure } : {}),
       });
     }
     return Response.json({ data, source: "ai", cached: Boolean(cached), docId });

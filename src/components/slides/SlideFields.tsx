@@ -37,7 +37,11 @@ export function slideAiPart(pkg: TopicPackage, slideId: string, kind: SlideKind)
   if (!spec || !isDataSlide(spec)) return null;
   return {
     get: (p: TopicPackage) => slideData(p, spec) as unknown,
-    set: (p: TopicPackage, value: unknown): TopicPackage => ({ ...p, deck: { ...p.deck, [slideId]: value as Record<string, unknown> } }),
+    // Поверх прежних данных: AI картинку не пишет, выбранная картинка должна остаться
+    set: (p: TopicPackage, value: unknown): TopicPackage => ({
+      ...p,
+      deck: { ...p.deck, [slideId]: { ...p.deck?.[slideId], ...(value as Record<string, unknown>) } },
+    }),
   };
 }
 
@@ -235,7 +239,7 @@ function DeckFields({ spec, pkg, onChange }: { spec: DataSlide; pkg: TopicPackag
         <div className="flex flex-col gap-5">
           {heading(ti.title, (title) => save({ ...ti, title }))}
           {lines(t.deck.points, ti.bullets, (bullets) => save({ ...ti, bullets }))}
-          <ImageField image={ti.image} query={pkg.examples[0]?.imageQuery ?? pkg.topic} onChange={(image) => save({ ...ti, image })} />
+          <ImageField image={ti.image} query={pkg.examples[0]?.imageQuery ?? pkg.topic} topic={pkg.topic} subject={pkg.subject} onChange={(image) => save({ ...ti, image })} />
           {!ti.image && imageNote}
         </div>
       );
@@ -245,7 +249,7 @@ function DeckFields({ spec, pkg, onChange }: { spec: DataSlide; pkg: TopicPackag
       return (
         <div className="flex flex-col gap-5">
           <TextField label={t.deck.caption} value={bi.caption} onChange={(caption) => save({ ...bi, caption })} />
-          <ImageField image={bi.image} query={pkg.examples[1]?.imageQuery ?? pkg.topic} onChange={(image) => save({ ...bi, image })} />
+          <ImageField image={bi.image} query={pkg.examples[1]?.imageQuery ?? pkg.topic} topic={pkg.topic} subject={pkg.subject} onChange={(image) => save({ ...bi, image })} />
           {!bi.image && imageNote}
         </div>
       );
