@@ -113,3 +113,22 @@ export function pickIllustrations(queries: string[], topic: string, subject: Sub
     (query) => take(searchIllustrations(`${query} ${topic}`, { subject })) ?? take(byTopic) ?? take(scenes),
   );
 }
+
+/**
+ * Одна картинка, которая точно про тему: совпало название, ключевое слово или тема
+ * картинки целиком. Слабые совпадения («бірінші», «заңы») не считаем — лучше без
+ * картинки, чем с чужой. Для баннера дизайнерского листа.
+ */
+export function exactIllustration(query: string, subject?: Subject): Illustration | undefined {
+  const q = [...new Set(words(query).filter((w) => !STOP.has(w)))];
+  if (q.length === 0) return undefined;
+  const text = q.join(" ");
+  return indexed()
+    .filter(({ item }) => !item.scene && (!subject || item.subjects.includes(subject)))
+    .map(({ item, strong, phrases }) => ({
+      item,
+      points: (phrases.some((p) => p.includes(" ") && text.includes(p)) ? 4 : 0) + q.filter((w) => strong.some((s) => same(s, w))).length * 3,
+    }))
+    .filter((r) => r.points > 0)
+    .sort((a, b) => b.points - a.points)[0]?.item;
+}

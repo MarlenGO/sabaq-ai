@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { lessonRequestSchema } from "./topic-package";
+import { themeIds } from "@/themes";
 
 // Документы учителя для печати и Word: ҚМЖ (краткосрочный план), тест, БЖБ (СОР).
 // Конструктора у них нет: AI пишет содержание, страница показывает предпросмотр,
@@ -122,6 +123,9 @@ export type DocData = {
 /** ҚМЖ: вид плана и тип урока (по умолчанию — полный план, новый материал) */
 export const planTypes = ["full", "short", "simple", "sen"] as const;
 export const lessonTypes = ["new", "consolidate", "practice", "review"] as const;
+/** Структура заданий ҚМЖ: groups — топтық / жұптық / жеке (шаблон kmzh.docx),
+ *  levels — блоки A / B / C по уровням (3 + 3 + 4 балл, шаблон kmzh-abc.docx) */
+export const kmzhStructures = ["groups", "levels"] as const;
 
 /** Сколько вопросов можно выбрать для теста */
 export const testCounts = [10, 15, 20, 25, 30] as const;
@@ -140,16 +144,22 @@ export const documentRequestSchema = lessonRequestSchema.pick({ topic: true, gra
   lessonType: z.enum(lessonTypes).default("new"),
   /** Число заданий ҚМЖ: 3 (баллы 4 + 6) или 4 (баллы 3 + 4 + 3), всего 10 */
   taskCount: z.union([z.literal(3), z.literal(4)]).default(3),
+  /** Структура заданий ҚМЖ (при levels taskCount не используется) */
+  structure: z.enum(kmzhStructures).default("groups"),
   /** Открыт заново из «Тарих» — в историю второй раз не пишем */
   again: z.boolean().optional(),
+  /** «Басқа нұсқа»: написать заново мимо кэша (новый вариант заменит прежний в кэше) */
+  fresh: z.boolean().optional(),
 });
 export type DocumentRequest = z.infer<typeof documentRequestSchema>;
 
 /** Поля формы слева у сохранённого документа («Менің құжаттарым»): запрос + шапка листа */
-export const docFieldsSchema = documentRequestSchema.omit({ kind: true, again: true }).extend({
+export const docFieldsSchema = documentRequestSchema.omit({ kind: true, again: true, fresh: true }).extend({
   teacher: z.string().max(200).default(""),
   school: z.string().max(300).default(""),
   date: z.string().max(60).default(""),
+  /** Оформление листа: «Қарапайым» (как было) или «Дизайнерлік». Пока только у теста; в Word — всегда простой вид */
+  theme: z.enum(themeIds).default("simple"),
 });
 export type DocFields = z.infer<typeof docFieldsSchema>;
 
