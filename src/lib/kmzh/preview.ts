@@ -1,5 +1,5 @@
 import { boldCell, cell, type Cell, type Doc, type Para, type Run } from "@/documents/model";
-import { kmzhStages, taskCountOf, taskMinutes, type KmzhDoc, type KmzhStage } from "./schema";
+import { kmzhStages, structureOf, taskCountOf, taskMinutes, type KmzhDoc, type KmzhStage } from "./schema";
 
 // Лист ҚМЖ на сайте (и печать / PDF) из того же JSON, что идёт в Word-шаблон.
 // Подписи и ширины колонок — как в templates/kmzh.docx, поэтому лист и файл совпадают.
@@ -7,8 +7,20 @@ import { kmzhStages, taskCountOf, taskMinutes, type KmzhDoc, type KmzhStage } fr
 /** Строки основной таблицы: 8 этапов шаблона и, при 4 заданиях, 4-тапсырма после 3-й */
 type Row = KmzhStage | "task4";
 
+/** Подписи этапов у блоков A/B/C — как в kmzh-abc.docx (make_abc.mjs) */
+const levelLabels: Partial<Record<Row, string[]>> = {
+  org: ["Сабақтың басы", "Ұйымдастыру, үй тапсырмасы", "5 минут"],
+  start: ["Қызығушылықты ояту", "4 минут"],
+  new: ["Сабақтың ортасы", "Жаңа білім және үлгі", "14 минут"],
+  task1: ["A блогы", "Білу және түсіну", "3 балл", "5 минут"],
+  task2: ["B блогы", "Қолдану", "3 балл", "5 минут"],
+  task3: ["C блогы", "Контекстік тапсырма", "4 балл", "6 минут"],
+  end: ["Сабақтың соңы", "Қорытынды және рефлексия", "6 минут"],
+};
+
 /** Первая колонка основной таблицы — как в шаблоне (первая строка жирная); минуты заданий — по их числу */
-function stageLabels(id: Row, minutes: number[]): string[] {
+function stageLabels(id: Row, minutes: number[], levels: boolean): string[] {
+  if (levels && levelLabels[id]) return levelLabels[id];
   const labels: Record<Row, string[]> = {
     org: ["Ұйымдастыру кезеңі", "3 минут"],
     start: ["Сабақтың басы", "7 минут", "Функционалдық сауаттылық"],
@@ -44,13 +56,14 @@ export function kmzhPreview(d: KmzhDoc, checkMarks: ("section" | "learning_objec
   const header = (label: string, content: Cell) => ({ cells: [boldCell(label), content] });
   const spaces = " ".repeat(17);
 
+  const levels = structureOf(d) === "levels";
   /** Ячейка «Оқушының іс-әрекеті»: текст + дескрипторы (как в шаблоне) */
   const student = (id: Row): Cell => {
     const paras = lines(d[`${id}_student`] ?? "");
-    if (id === "task1") paras.push(...lines(d.task1_descriptors.join("; ") + ".", [{ text: "Дескрипторлар: ", bold: true }]));
-    if (id === "task2" || id === "task3" || id === "task4" || id === "sen") {
+    if (id === "task1" && !levels) paras.push(...lines((d.task1_descriptors as string[]).join("; ") + ".", [{ text: "Дескрипторлар: ", bold: true }]));
+    if ((id === "task1" && levels) || id === "task2" || id === "task3" || id === "task4" || id === "sen") {
       paras.push({ runs: [{ text: `${d[`${id}_points`]} балл:`, bold: true }] });
-      for (const x of d[`${id}_descriptors`] ?? []) paras.push({ runs: [{ text: `• ${x.text} — ${x.points};` }] });
+      for (const x of (d[`${id}_descriptors`] ?? []) as { text: string; points: number }[]) paras.push({ runs: [{ text: `• ${x.text} — ${x.points};` }] });
     }
     return { paras };
   };
@@ -82,7 +95,7 @@ export function kmzhPreview(d: KmzhDoc, checkMarks: ("section" | "learning_objec
         rows: [
           { header: true, cells: columns.map((name) => boldCell(name, { shade: true })) },
           ...rows.map((id) => {
-            const [first, ...rest] = stageLabels(id, minutes);
+            const [first, ...rest] = stageLabels(id, minutes, levels);
             return {
               cells: [
                 cell([{ runs: [{ text: first, bold: true }] }, ...rest.map((text) => ({ runs: [{ text }] }))]),
