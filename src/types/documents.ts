@@ -160,6 +160,8 @@ export const docFieldsSchema = documentRequestSchema.omit({ kind: true, again: t
   date: z.string().max(60).default(""),
   /** Оформление листа: «Қарапайым» (как было) или «Дизайнерлік». Пока только у теста; в Word — всегда простой вид */
   theme: z.enum(themeIds).default("simple"),
+  /** Ориентация листа («Кітап / Альбом»); нет — как у вида документа по умолчанию */
+  orientation: z.enum(["portrait", "landscape"]).optional(),
 });
 export type DocFields = z.infer<typeof docFieldsSchema>;
 
