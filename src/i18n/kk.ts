@@ -143,6 +143,8 @@ export const kk = {
     theme: "Безендіру",
     themes: { simple: "Қарапайым", designer: "Дизайнерлік" },
     themeWordNote: "Дизайнерлік түр — парақта және PDF-те. Word файлы қарапайым түрде жүктеледі.",
+    orientation: "Парақ бағыты",
+    orientations: { portrait: "Кітап (тік)", landscape: "Альбом (жатық)" },
     savedTo: "Құжат «Менің құжаттарым» бөлімінде сақталады",
     saving: "Сақтап жатырмын…",
     savedOk: "Сақталды",

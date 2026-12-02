@@ -138,6 +138,8 @@ export const ru: Messages = {
     theme: "Оформление",
     themes: { simple: "Простой", designer: "Дизайнерский" },
     themeWordNote: "Дизайнерский вид — на листе и в PDF. Файл Word скачивается в простом виде.",
+    orientation: "Ориентация листа",
+    orientations: { portrait: "Книжная", landscape: "Альбомная" },
     savedTo: "Документ сохраняется в разделе «Мои документы»",
     saving: "Сохраняю…",
     savedOk: "Сохранено",
