@@ -15,7 +15,7 @@ export function documentKey(req: DocumentRequest) {
   // Вид плана и тип урока — только если не по умолчанию, чтобы прежние ҚМЖ из кэша открывались
   const kinds =
     (req.planType !== "full" || req.lessonType !== "new" ? `|${req.planType}|${req.lessonType}` : "") +
-    (req.taskCount === 4 ? "|t4" : "");
+    (req.structure === "levels" ? "|abc" : req.taskCount === 4 ? "|t4" : "");
   const extra = kind === "kmzh" ? `|v2|${[req.section, req.objective, req.textbook, req.value].map(norm).join("|")}${kinds}` : "";
   // Количество вопросов важно только тесту
   const base = `${kind}|${norm(req.topic)}|${grade}|${language}|${subject}${kind === "test" ? `|${count}` : ""}${extra}`;

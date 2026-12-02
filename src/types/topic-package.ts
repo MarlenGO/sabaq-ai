@@ -66,8 +66,9 @@ export const quizQuestionSchema = z.object({
 // Картинка к вопросу. Храним только ссылку (строку текста), сам файл
 // остаётся на сайте-источнике (обычно Wikimedia Commons) и базу не занимает.
 // В схемах для AI картинки нет: модель не должна выдумывать ссылки.
+// Своя иллюстрация из библиотеки — путь на нашем сайте: /illustrations/<id>.svg
 export const imageSchema = z.object({
-  url: z.url({ protocol: /^https$/ }).max(1000),
+  url: z.union([z.url({ protocol: /^https$/ }).max(1000), z.string().regex(/^\/illustrations\/[a-z0-9-]+\.svg$/)]),
   /** Автор и лицензия — Wikimedia просит их указывать */
   credit: z.string().max(200).optional(),
 });
@@ -217,6 +218,8 @@ export const topicPackageSchema = packageContentSchema.extend({
   look: lookSchema.optional(),
   /** Шрифт всех слайдов; если нет — шрифты дизайна */
   font: fontSchema.optional(),
+  /** Иллюстрации-украшения на слайдах (титул, сбоку от текста, фон); false — выключены, если нет — включены */
+  decor: z.boolean().optional(),
 });
 
 export type Language = z.infer<typeof languageSchema>;
@@ -231,6 +234,14 @@ export type TopicPackage = z.infer<typeof topicPackageSchema>;
 export type Term = TopicPackage["terms"][number];
 export type Example = TopicPackage["examples"][number];
 export type DeckType = z.infer<typeof deckTypeSchema>;
+/** Раскладки для AI: без картинки — модель не должна выдумывать ссылки,
+ *  картинку подбирает код (lib/slide-images.ts) или учитель */
+export const aiLayoutSchemas = {
+  ...layoutSchemas,
+  "text-image": layoutSchemas["text-image"].omit({ image: true }),
+  "big-image": layoutSchemas["big-image"].omit({ image: true }),
+};
+
 export type LayoutKind = keyof typeof layoutSchemas;
 export type LayoutData<K extends LayoutKind> = z.infer<(typeof layoutSchemas)[K]>;
 

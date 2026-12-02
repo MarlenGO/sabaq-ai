@@ -97,7 +97,8 @@ export function FillDeckButton({ pkg, onChange }: { pkg: TopicPackage; onChange:
         // undefined — у слайда не было правок (при «Болдырмау» возвращаем подсказку)
         for (const id of ids) {
           const data = value[id];
-          if (data) deck[id] = data;
+          // Поверх прежнего: AI картинку не пишет, выбранная картинка остаётся
+          if (data) deck[id] = { ...pkg.deck?.[id], ...data };
           else delete deck[id];
         }
         onChange({ ...pkg, deck });

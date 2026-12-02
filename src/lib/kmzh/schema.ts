@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 // ҚМЖ по шаблону templates/kmzh.docx (скилл kmzh-docx-generator).
+// Две структуры заданий с одними и теми же полями этапов:
+//   groups — 1-тапсырма ЖИ (топтық), 2-тапсырма құндылық (жұптық), 3-тапсырма жеке (kmzh.docx);
+//   levels — A блогы (білу, 3 балл), B блогы (қолдану, 3 балл), C блогы (контекстік, 4 балл)
+//            в тех же полях task1/task2/task3 (kmzh-abc.docx). У levels есть task1_points.
 // Один плоский JSON: из него и лист на сайте (preview.ts), и файл Word (fill.ts),
 // поэтому предпросмотр и Word всегда совпадают по содержанию.
 
@@ -13,6 +17,7 @@ export type KmzhStage = (typeof kmzhStages)[number];
 const block = z.object({ title: z.string(), text: z.string().min(1) });
 const blocks = z.array(block).min(1);
 const scored = z.array(z.object({ text: z.string().min(1), points: z.number().int().min(1) })).min(1);
+const strings = z.array(z.string().min(1)).min(1);
 
 /** Что пишет Gemini. Бөлім и оқу мақсаты AI тоже пишет: если учитель их дал — повторяет, нет — предлагает */
 const base = z.object({
@@ -37,7 +42,6 @@ const base = z.object({
 
     task1_teacher: blocks,
     task1_student: z.string(),
-    task1_descriptors: z.array(z.string().min(1)).min(1),
     task1_assessment: z.string(),
     task1_resources: z.string(),
 
@@ -78,6 +82,10 @@ const task4 = {
   task4_resources: z.string(),
 };
 
+export type KmzhStructure = "groups" | "levels";
+/** Структура по данным: у блоков A/B/C у первого задания есть баллы */
+export const structureOf = (d: { task1_points?: unknown }): KmzhStructure => (d.task1_points === undefined ? "groups" : "levels");
+
 /** Сколько заданий в ҚМЖ: 4 — если есть 4-тапсырма */
 export const taskCountOf = (d: { task4_teacher?: unknown }) => (d.task4_teacher ? 4 : 3);
 
@@ -90,9 +98,12 @@ export const taskMinutes = (count: number) => (count === 4 ? [6, 6, 6, 5] : [8, 
 type Points = { points: number }[];
 const checkPoints = (d: Record<string, unknown>, ctx: z.RefinementCtx) => {
   const four = taskCountOf(d) === 4;
-  const expected: [string, number][] = four
-    ? [["task2", 3], ["task3", 4], ["task4", 3], ["sen", 10]]
-    : [["task2", 4], ["task3", 6], ["sen", 10]];
+  const expected: [string, number][] =
+    structureOf(d) === "levels"
+      ? [["task1", 3], ["task2", 3], ["task3", 4], ["sen", 10]]
+      : four
+        ? [["task2", 3], ["task3", 4], ["task4", 3], ["sen", 10]]
+        : [["task2", 4], ["task3", 6], ["sen", 10]];
   for (const [name, want] of expected) {
     const points = d[`${name}_points`];
     const descriptors = (d[`${name}_descriptors`] ?? []) as Points;
@@ -103,10 +114,28 @@ const checkPoints = (d: Record<string, unknown>, ctx: z.RefinementCtx) => {
   }
 };
 
-/** Ответ AI на 3 или 4 задания (4-тапсырма необязательна) — им проверяем сохранённое */
-export const kmzhAiSchema = base.extend(z.object(task4).partial().shape).superRefine(checkPoints);
-/** Для запроса к Gemini при 4 заданиях: 4-тапсырма обязательна */
-export const kmzhAi4Schema = base.extend(task4).superRefine(checkPoints);
+/** Ответ AI любой структуры (4-тапсырма необязательна) — им проверяем сохранённое и кэш */
+export const kmzhAiSchema = base
+  .extend({ task1_points: z.number().int().optional(), task1_descriptors: z.union([strings, scored]) })
+  .extend(z.object(task4).partial().shape)
+  .superRefine(checkPoints);
+// Для запроса к Gemini — строгие схемы: 3 задания, 4 задания, блоки A/B/C.
+// Ответ к заданию, саралау и үй тапсырмасы — отдельные обязательные поля: в одном массиве
+// блоков модель их нередко теряла. generate.ts дописывает их блоками в taskN_teacher / end_teacher.
+const answers = (tasks: string[]) => ({
+  ...Object.fromEntries(tasks.flatMap((t) => [[`${t}_answer`, z.string().min(1)], [`${t}_support`, z.string().min(1)]])),
+  end_homework: z.string().min(1),
+}) as Record<string, z.ZodString>;
+export const kmzhAi3Schema = base.extend({ task1_descriptors: strings }).extend(answers(["task1", "task2", "task3"])).superRefine(checkPoints);
+export const kmzhAi4Schema = base
+  .extend({ task1_descriptors: strings })
+  .extend(task4)
+  .extend(answers(["task1", "task2", "task3", "task4"]))
+  .superRefine(checkPoints);
+export const kmzhAiLevelsSchema = base
+  .extend({ task1_points: z.number().int(), task1_descriptors: scored })
+  .extend(answers(["task1", "task2", "task3"]))
+  .superRefine(checkPoints);
 
 export type KmzhAi = z.infer<typeof kmzhAiSchema>;
 
@@ -121,7 +150,7 @@ export const kmzhDocSchema = kmzhAiSchema.safeExtend({
 export type KmzhDoc = z.infer<typeof kmzhDocSchema>;
 
 /** Пустой бланк («Бос үлгі» и демо без ключа): тот же шаблон, вместо текста — многоточие */
-export function emptyKmzh(): KmzhAi {
+export function emptyKmzh(structure: KmzhStructure = "groups"): KmzhAi {
   const dots = "…";
   const stage = { teacher: [{ title: "", text: dots }], student: dots, assessment: dots, resources: dots };
   const fields: Record<string, unknown> = { section: dots, learning_objective: dots, lesson_goal: dots };
@@ -130,6 +159,19 @@ export function emptyKmzh(): KmzhAi {
     fields[`${id}_student`] = stage.student;
     fields[`${id}_assessment`] = stage.assessment;
     fields[`${id}_resources`] = stage.resources;
+  }
+  if (structure === "levels") {
+    return {
+      ...fields,
+      task1_points: 3,
+      task1_descriptors: [{ text: dots, points: 3 }],
+      task2_points: 3,
+      task2_descriptors: [{ text: dots, points: 3 }],
+      task3_points: 4,
+      task3_descriptors: [{ text: dots, points: 4 }],
+      sen_points: 10,
+      sen_descriptors: [{ text: dots, points: 10 }],
+    } as KmzhAi;
   }
   return {
     ...fields,

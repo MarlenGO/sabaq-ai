@@ -1,23 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import type { QuestionImage } from "@/types/topic-package";
+import type { QuestionImage, Subject } from "@/types/topic-package";
 import { Button } from "@/components/ui/Button";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { ImagePicker } from "./ImagePicker";
 import { useT } from "@/i18n/client";
+import { isIllustration } from "@/lib/illustration-url";
 
 // Картинка к вопросу в конструкторе: «Сурет қосу» или превью с «Ауыстыру / Өшіру».
 // compact — маленькая кнопка для строк «Өз ойын».
 export function ImageField({
   image,
   query,
+  topic,
+  subject,
   onChange,
   compact = false,
 }: {
   image?: QuestionImage;
   /** С чего начать поиск — обычно текст вопроса */
   query: string;
+  /** С чего начать поиск иллюстраций — тема урока; без неё — query */
+  topic?: string;
+  /** Предмет урока — его иллюстрации в окне выбора первыми */
+  subject?: Subject;
   onChange: (image: QuestionImage | undefined) => void;
   compact?: boolean;
 }) {
@@ -27,6 +34,8 @@ export function ImageField({
   const picker = picking && (
     <ImagePicker
       initialQuery={query}
+      libraryQuery={topic ?? query}
+      subject={subject}
       onClose={() => setPicking(false)}
       onPick={(picked) => {
         onChange(picked);
@@ -47,7 +56,7 @@ export function ImageField({
         >
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image.url} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+            <img src={image.url} alt="" referrerPolicy="no-referrer" className={`h-full w-full ${isIllustration(image.url) ? "object-contain" : "object-cover"}`} />
           ) : (
             <PhotoIcon />
           )}

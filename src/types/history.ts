@@ -31,6 +31,8 @@ export const activitySchema = z.discriminatedUnion("type", [
     planType: z.string().optional(),
     lessonType: z.string().optional(),
     taskCount: z.number().optional(),
+    /** Структура заданий ҚМЖ: levels — блоки A/B/C */
+    structure: z.enum(["groups", "levels"]).optional(),
   }),
 ]);
 export type Activity = z.infer<typeof activitySchema>;

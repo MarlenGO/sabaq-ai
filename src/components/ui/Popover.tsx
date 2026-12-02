@@ -53,7 +53,7 @@ export function PopoverSelect<T extends string>(props: {
   }, [open]);
 
   const button = props.inline
-    ? "min-h-11 rounded-lg px-2 text-callout font-semibold text-accent hover:bg-accent/10"
+    ? "min-h-11 max-w-full rounded-lg px-2 py-1 text-callout font-semibold text-accent hover:bg-accent/10"
     : props.grow
       ? "h-11 w-full rounded-xl bg-fill px-2.5 text-subhead font-semibold hover:bg-accent/15"
       : props.full
@@ -61,7 +61,7 @@ export function PopoverSelect<T extends string>(props: {
         : "h-9 rounded-full bg-fill pl-3 pr-2 text-footnote font-semibold hover:bg-accent/15";
 
   return (
-    <div ref={box} className={`relative ${props.full ? "w-full" : props.grow ? "flex-auto" : ""}`}>
+    <div ref={box} className={`relative ${props.full ? "w-full" : props.grow ? "flex-auto" : props.inline ? "min-w-0" : ""}`}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -71,7 +71,7 @@ export function PopoverSelect<T extends string>(props: {
         onClick={() => setOpen(!open)}
         className={`flex items-center justify-between gap-1.5 text-left transition ${props.inline ? "" : "text-label"} ${button}`}
       >
-        <span className="truncate">{props.trigger ?? current?.label}</span>
+        <span className={props.inline ? "min-w-0 text-right [overflow-wrap:anywhere]" : "truncate"}>{props.trigger ?? current?.label}</span>
         <ChevronDownIcon className={`size-4 shrink-0 transition ${props.inline ? "" : "text-label-2"} ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (

@@ -1,40 +1,66 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { imageSchema, type QuestionImage } from "@/types/topic-package";
+import { imageSchema, type QuestionImage, type Subject } from "@/types/topic-package";
+import type { Illustration } from "@/data/illustrations";
+import { illustrationUrl } from "@/lib/illustration-url";
 import type { ImageResult } from "@/app/api/images/route";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { XIcon } from "@/components/ui/Icons";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { fieldClass } from "@/components/ui/field";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 
-// Окно выбора картинки к вопросу: поиск в Wikimedia Commons
-// или ссылка на картинку из интернета. Сохраняется только ссылка.
+// Окно выбора картинки к слайду или вопросу: свои иллюстрации (поиск по тегам
+// прямо в браузере), поиск в Wikimedia Commons или ссылка на картинку из
+// интернета. Сохраняется только ссылка.
+
+type Search = (query: string, options: { subject?: Subject }) => Illustration[];
 
 export function ImagePicker({
   initialQuery,
+  libraryQuery: initialLibraryQuery = initialQuery,
+  subject,
   onPick,
   onClose,
 }: {
+  /** Запрос для Wikimedia (английский imageQuery или текст вопроса) */
   initialQuery: string;
+  /** Запрос для своих иллюстраций — обычно тема урока */
+  libraryQuery?: string;
+  /** Предмет урока: его иллюстрации — первыми */
+  subject?: Subject;
   onPick: (image: QuestionImage) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<"search" | "link">("search");
+  const [tab, setTab] = useState<"library" | "search" | "link">("library");
+  const [libraryQuery, setLibraryQuery] = useState(initialLibraryQuery.slice(0, 100));
+  const [searchLibrary, setSearchLibrary] = useState<{ run: Search } | null>(null);
   const [query, setQuery] = useState(initialQuery.slice(0, 100));
   const [results, setResults] = useState<ImageResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const t = useT();
+  const lang = useLocale();
 
   // Окно открывается сразу при появлении компонента
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  // Каталог иллюстраций грузим, только когда окно открыто (он большой)
+  useEffect(() => {
+    import("@/lib/illustrations").then((m) => setSearchLibrary({ run: m.searchIllustrations }));
+  }, []);
+
+  // По теме урока может не найтись ничего — тогда сразу показываем всё по предмету;
+  // если учитель сам ввёл слово и ничего нет — честно пишем «нет»
+  const found = searchLibrary?.run(libraryQuery, { subject }) ?? [];
+  const libraryResults =
+    found.length === 0 && libraryQuery === initialLibraryQuery.slice(0, 100) ? (searchLibrary?.run("", { subject }) ?? []) : found;
 
   const search = async () => {
     if (!query.trim()) return;
@@ -63,7 +89,8 @@ export function ImagePicker({
             value={tab}
             onChange={setTab}
             options={[
-              { value: "search", label: t.image.search },
+              { value: "library", label: t.image.library },
+              { value: "search", label: t.image.internet },
               { value: "link", label: t.image.link },
             ]}
           />
@@ -77,7 +104,45 @@ export function ImagePicker({
           </button>
         </div>
 
-        {tab === "search" ? (
+        {tab === "library" ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+            <input
+              className={fieldClass}
+              value={libraryQuery}
+              onChange={(e) => setLibraryQuery(e.target.value)}
+              placeholder={t.image.libraryPlaceholder}
+              aria-label={t.image.libraryLabel}
+              type="search"
+              autoFocus
+            />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {searchLibrary === null ? (
+                <p className="py-10 text-center text-subhead text-label-2">…</p>
+              ) : libraryResults.length === 0 ? (
+                <p className="py-10 text-center text-subhead text-label-2">{t.image.libraryNothing}</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {libraryResults.map((item) => {
+                    const title = item.title[lang];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onPick({ url: illustrationUrl(item.id) })}
+                        title={item.description[lang]}
+                        className="flex flex-col items-center gap-1 rounded-xl bg-fill p-2 ring-accent transition hover:ring-4"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- SVG из public/ */}
+                        <img src={illustrationUrl(item.id)} alt={title} loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-white object-contain p-1" />
+                        <span className="line-clamp-2 text-footnote text-label">{title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : tab === "search" ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
             <form
               className="flex gap-2"
