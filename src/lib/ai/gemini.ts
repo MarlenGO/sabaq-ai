@@ -45,7 +45,8 @@ interface GenerateContentResponse {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
 }
 
-export async function generateJson<T>(schema: z.ZodType<T>, system: string, prompt: string): Promise<T> {
+/** temperature — смелость модели: 0.4 по умолчанию (меньше ошибок), выше — разнообразнее (ҚМЖ) */
+export async function generateJson<T>(schema: z.ZodType<T>, system: string, prompt: string, { temperature = 0.4 } = {}): Promise<T> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError("no_key", "GEMINI_API_KEY не задан в .env.local");
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
@@ -60,7 +61,7 @@ export async function generateJson<T>(schema: z.ZodType<T>, system: string, prom
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: toGeminiSchema(schema),
-          temperature: 0.4,
+          temperature,
         },
       }),
       signal: AbortSignal.timeout(90_000),
