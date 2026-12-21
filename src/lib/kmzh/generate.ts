@@ -1,5 +1,5 @@
 import type { DocumentRequest } from "@/types/documents";
-import { generateJson } from "@/lib/ai/gemini";
+import { generateJson } from "@/lib/ai/json";
 import { subjectPromptNames, systemPrompt } from "@/lib/ai/prompts";
 import { kmzhAi3Schema, kmzhAi4Schema, kmzhAiLevelsSchema, type KmzhAi } from "./schema";
 import sample from "./sample.json";

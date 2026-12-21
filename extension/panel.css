@@ -1,0 +1,114 @@
+/* Боковая панель Sabaq AI — тот же стиль, что у сайта: бледный шалфей, белые листы, один зелёный акцент */
+:root {
+  color-scheme: light;
+  --bg: #eef1eb;
+  --surface: #ffffff;
+  --label: #1f2a24;
+  --label-2: #5f6b64;
+  --label-3: #98a29b;
+  --separator: #dfe4db;
+  --field: #cfd6cb;
+  --fill: #e3e8df;
+  --accent: #2e6a4f;
+  --accent-pressed: #255a42;
+  --accent-tint: #e1ede6;
+  --red: #c0392b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #141816;
+    --surface: #1e2420;
+    --label: #e8ede9;
+    --label-2: #a3ada6;
+    --label-3: #6f7a73;
+    --separator: #2e3631;
+    --field: #3a443e;
+    --fill: #29302b;
+    --accent: #5fb28a;
+    --accent-pressed: #4f9c77;
+    --accent-tint: #23352b;
+    --red: #ff7b6b;
+  }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 15px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: Nunito, "Segoe UI", system-ui, sans-serif;
+  line-height: 1.4;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.muted { color: var(--label-2); font-size: 0.87rem; }
+.center { text-align: center; }
+.pad { padding: 16px; }
+.grow { flex: 1; min-width: 0; }
+.error { color: var(--red); margin: 8px 0 0; }
+
+/* Логотип: книга на зелёном квадрате */
+.logo { width: 30px; height: 30px; flex: none; display: block; }
+
+/* Шапка */
+header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--separator); position: sticky; top: 0; z-index: 5; }
+.spacer { flex: 1; }
+.menu-wrap { position: relative; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent-tint); color: var(--accent); font-weight: 800; cursor: pointer; }
+.menu { position: absolute; right: 0; top: 44px; min-width: 200px; background: var(--surface); border: 1px solid var(--separator); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+.menu-name { padding: 8px 10px; font-weight: 700; border-bottom: 1px solid var(--separator); margin-bottom: 4px; }
+.menu button { text-align: left; background: none; border: 0; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; min-height: 44px; }
+.menu button:hover { background: var(--fill); }
+.menu .danger { color: var(--red); }
+
+/* Вкладки и переключатели */
+.tabs-wrap { padding: 12px 12px 0; }
+.seg { display: flex; gap: 3px; padding: 3px; background: var(--fill); border-radius: 10px; flex-wrap: wrap; }
+.seg button { flex: 1; min-height: 38px; border: 1px solid transparent; background: none; border-radius: 8px; font-weight: 700; color: var(--label-2); cursor: pointer; padding: 4px 8px; }
+.seg button.on { background: var(--surface); color: var(--accent); border-color: var(--field); }
+.tabs button { min-height: 44px; }
+
+/* Формы */
+main { padding: 4px 14px 24px; }
+.form, .login { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
+.login { padding: 40px 18px; max-width: 360px; margin: 0 auto; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+.brand .logo { width: 48px; height: 48px; border-radius: 12px; }
+.brand h1 { margin: 0; font-size: 1.3rem; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.label { font-weight: 700; font-size: 0.9rem; }
+.hint { font-weight: 400; color: var(--label-2); }
+.input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--surface); outline: none; }
+textarea.input { resize: vertical; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.input::placeholder { color: var(--label-3); }
+
+.primary { min-height: 50px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 800; font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.primary:hover { background: var(--accent-pressed); }
+.primary:disabled { opacity: 0.75; cursor: progress; }
+.link { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; padding: 8px; min-height: 40px; }
+.center-link { display: block; margin: 10px auto 0; }
+
+.spinner { width: 18px; height: 18px; border: 2.5px solid rgb(255 255 255 / 0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.spinner.dark { border-color: var(--field); border-top-color: var(--accent); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.done { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--separator); border-radius: 12px; margin-top: 4px; }
+.done .check { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); display: grid; place-items: center; font-weight: 800; flex: none; }
+
+/* Тарих */
+.history { padding-top: 10px; }
+.sheet { background: var(--surface); border: 1px solid var(--separator); border-radius: 12px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--separator); }
+.row:first-child { border-top: 0; }
+.kind { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-tint); color: var(--accent); display: grid; place-items: center; font-size: 1.1rem; flex: none; }
+.row-main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; display: flex; flex-direction: column; }
+.row-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-main:hover b { color: var(--accent); }
+.icon-btn { width: 44px; height: 44px; border-radius: 10px; border: 0; background: none; color: var(--accent); font-size: 1.3rem; font-weight: 800; cursor: pointer; display: grid; place-items: center; flex: none; }
+.icon-btn:hover { background: var(--fill); }
+.skeleton { height: 54px; border-radius: 10px; background: var(--fill); margin-bottom: 8px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }

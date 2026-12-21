@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Собранный код расширения (scripts/build-extension.mjs) — проверяем исходник extension/src
+    "extension/panel.js",
   ]),
 ]);
 

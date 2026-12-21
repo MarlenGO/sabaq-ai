@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { generateJson } from "@/lib/ai/gemini";
+import { generateJson } from "@/lib/ai/json";
 import { subjectSchema } from "@/types/topic-package";
 import { planAiSchema, type PlanInput, type PlanLesson } from "@/types/plan";
 
