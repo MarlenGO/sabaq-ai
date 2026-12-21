@@ -12,7 +12,8 @@ import {
   type TopicPackage,
 } from "@/types/topic-package";
 import { demoContent, emptyJeopardy, jeopardyFromPackage } from "@/lib/demo";
-import { generateJson, hasAiKey } from "./gemini";
+import { hasAiKey } from "./gemini";
+import { generateJson } from "./json";
 import { docSchemas, type DocData, type DocKind, type DocumentRequest } from "@/types/documents";
 import { deckPrompt, documentPrompt, jeopardyPrompt, packagePrompt, partPrompt, systemPrompt } from "./prompts";
 import { isDataSlide, structureOf, type DataSlide } from "@/slides/structures";

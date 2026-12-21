@@ -14,7 +14,7 @@ import { generateKmzh } from "@/lib/kmzh/generate";
 import { fillKmzh } from "@/lib/kmzh/fill";
 
 // Работает в Node.js (по умолчанию): шаблон Word читаем с диска
-export const maxDuration = 60; // ҚМЖ пишется 10–30 секунд
+export const maxDuration = 300; // ҚМЖ: Gemini пишет 10–30 секунд, Claude Sonnet — до пары минут
 
 // GET /api/documents — список «Менің құжаттарым» (страница перечитывает его при каждом показе)
 export async function GET() {

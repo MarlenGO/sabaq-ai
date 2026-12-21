@@ -1,21 +1,13 @@
 import { z } from "zod";
+import { AiError } from "./errors";
 
-// Единственное место, которое знает про Gemini. Если позже добавим запасной
-// провайдер (Groq и т.п.), он получит такую же функцию generateJson.
+// Единственное место, которое знает про Gemini — AI по умолчанию, с ключом сайта.
+// Claude со своим ключом учителя — в claude.ts; кого звать, решает json.ts.
 //
 // Используем generateContent: Google называет его legacy рядом с новым
 // Interactions API, но он «fully supported» и формат ответа у него устоявшийся.
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-
-export class AiError extends Error {
-  constructor(
-    public code: "no_key" | "rate_limit" | "bad_response" | "unavailable",
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 export function hasAiKey() {
   return Boolean(process.env.GEMINI_API_KEY);
@@ -46,7 +38,7 @@ interface GenerateContentResponse {
 }
 
 /** temperature — смелость модели: 0.4 по умолчанию (меньше ошибок), выше — разнообразнее (ҚМЖ) */
-export async function generateJson<T>(schema: z.ZodType<T>, system: string, prompt: string, { temperature = 0.4 } = {}): Promise<T> {
+export async function geminiJson<T>(schema: z.ZodType<T>, system: string, prompt: string, { temperature = 0.4 } = {}): Promise<T> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError("no_key", "GEMINI_API_KEY не задан в .env.local");
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;

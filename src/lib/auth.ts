@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { count, insert, remove, select, selectOne, update, q } from "@/lib/db";
 
@@ -83,7 +83,9 @@ export async function logout() {
  * запрос к базе делается один раз, сколько бы компонентов ни спросили.
  */
 export const currentUser = cache(async (): Promise<User | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  // Сайт присылает токен в cookie, расширение браузера — в заголовке Authorization
+  const bearer = (await headers()).get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? bearer;
   if (!token) return null;
   const session = await selectOne<{ expires_at: string; users: User & { password_hash?: never } }>(
     "sessions",
@@ -116,13 +118,40 @@ export async function requireAdmin() {
 
 export type LoginResult = { ok: true } | { ok: false; reason: "wrong" | "pending" | "blocked" };
 
-export async function login(loginName: string, password: string): Promise<LoginResult> {
+async function checkLogin(loginName: string, password: string) {
   const row = await selectOne<User & { password_hash: string }>("users", `login=eq.${q(normalizeLogin(loginName))}`);
-  if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, reason: "wrong" };
-  if (row.status === "pending") return { ok: false, reason: "pending" };
-  if (row.status === "blocked") return { ok: false, reason: "blocked" };
-  await startSession(row.id);
+  if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, reason: "wrong" } as const;
+  if (row.status === "pending") return { ok: false, reason: "pending" } as const;
+  if (row.status === "blocked") return { ok: false, reason: "blocked" } as const;
+  return { ok: true, user: row } as const;
+}
+
+export async function login(loginName: string, password: string): Promise<LoginResult> {
+  const result = await checkLogin(loginName, password);
+  if (!result.ok) return result;
+  await startSession(result.user.id);
   return { ok: true };
+}
+
+// ——— Вход из расширения браузера ———
+// Та же таблица sessions, но токен отдаём в ответе, а не в cookie: расширение
+// хранит его у себя (chrome.storage) и шлёт в заголовке Authorization: Bearer.
+
+export type TokenLoginResult = { ok: true; token: string; name: string } | { ok: false; reason: "wrong" | "pending" | "blocked" };
+
+export async function loginWithToken(loginName: string, password: string): Promise<TokenLoginResult> {
+  const result = await checkLogin(loginName, password);
+  if (!result.ok) return result;
+  const token = newToken();
+  const expires = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
+  await insert("sessions", { token_hash: sha256(token), user_id: result.user.id, expires_at: expires.toISOString() });
+  return { ok: true, token, name: result.user.name };
+}
+
+/** «Шығу» в расширении: удаляем его сессию (сайт в этом браузере остаётся вошедшим) */
+export async function logoutToken() {
+  const token = (await headers()).get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  if (token) await remove("sessions", `token_hash=eq.${q(sha256(token))}`).catch(() => {});
 }
 
 export type RegisterResult = { ok: true; status: UserStatus } | { ok: false; reason: "taken" };
