@@ -160,6 +160,16 @@ create table if not exists documents (
 );
 create index if not exists documents_owner on documents (owner_id, updated_at desc);
 
+-- «Баптаулар»: какой AI пишет за учителя. Нет строки — Gemini с ключом сайта.
+-- Claude — свой ключ учителя, только зашифрованный (lib/secret-box.ts); при возврате на Gemini строка удаляется.
+create table if not exists ai_settings (
+  user_id uuid primary key references users on delete cascade,
+  provider text not null default 'gemini' check (provider in ('gemini', 'claude')),
+  claude_model text not null default 'claude-sonnet-5-5',
+  claude_key text,
+  updated_at timestamptz not null default now()
+);
+
 alter table users enable row level security;
 alter table sessions enable row level security;
 alter table login_links enable row level security;
@@ -173,6 +183,7 @@ alter table activity enable row level security;
 alter table ai_usage enable row level security;
 alter table plans enable row level security;
 alter table documents enable row level security;
+alter table ai_settings enable row level security;
 
 -- Размер таблиц для вкладки «БД» в админке (вызывается через REST: rpc/db_sizes).
 -- Только для секретного ключа сервера: у anon и authenticated права нет.

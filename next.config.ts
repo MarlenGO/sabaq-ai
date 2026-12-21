@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
   // Ошибки сборки и страницы Next.js всё равно покажет.
   devIndicators: false,
   // Word-шаблон ҚМЖ читается с диска — на Vercel он должен попасть в серверную функцию
-  outputFileTracingIncludes: { "/api/documents": ["./templates/**"] },
+  // Расширение для браузера отдаётся ZIP-ом из папки extension/ — ей тоже нужно попасть на сервер
+  outputFileTracingIncludes: { "/api/documents": ["./templates/**"], "/api/extension": ["./extension/**"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

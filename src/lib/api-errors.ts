@@ -1,4 +1,4 @@
-import { AiError } from "@/lib/ai/gemini";
+import { AiError } from "@/lib/ai/errors";
 import { getT } from "@/i18n/server";
 import type { Messages } from "@/i18n/kk";
 
@@ -19,6 +19,8 @@ export async function errorResponse(error: unknown) {
       rate_limit: ["rateLimit", 429],
       bad_response: ["badResponse", 502],
       unavailable: ["unavailable", 503],
+      bad_key: ["claudeBadKey", 400],
+      no_credit: ["claudeNoCredit", 402],
     };
     const [code, status] = map[error.code];
     return apiError(code, status);

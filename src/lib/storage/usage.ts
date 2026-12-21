@@ -1,5 +1,6 @@
 import { count, insert, q, select } from "@/lib/db";
 import type { User } from "@/lib/auth";
+import { aiChoice } from "@/lib/storage/ai-settings";
 
 // Учёт запросов к AI (таблица ai_usage): для дневного лимита учителя,
 // расхода в админке и списка ошибок. Бесплатный ключ Gemini общий на всех,
@@ -22,6 +23,8 @@ export const usedToday = (userId: string) =>
   count("ai_usage", `user_id=eq.${q(userId)}&at=gte.${q(startOfToday())}&ok=is.true`);
 
 export async function hasQuota(user: User) {
+  // Со своим ключом Claude учитель платит сам — общий дневной лимит его не касается
+  if ((await aiChoice(user.id)).provider === "claude") return true;
   const limit = limitFor(user);
   return limit === Infinity || (await usedToday(user.id)) < limit;
 }
