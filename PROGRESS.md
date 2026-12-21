@@ -36,7 +36,7 @@ _Обновлено: 21.12.2026._
    git clone https://github.com/MarlenGO/sabaq-ai.git
    ```
    ```powershell
-   cd sabaq-ai; git fetch; git checkout feat/slide-colors; git pull
+   cd sabaq-ai; git fetch; git checkout main; git pull
    ```
 2. Установить пакеты: `npm install`
 3. Создать `.env.local` по образцу `.env.example` и вставить ключи
