@@ -133,6 +133,19 @@ html[data-text-size="l"] {
 html[data-text-size="xl"] {
   font-size: 100%;
 }
+/* Телефон: крупнее, как в расширении. 95% — поля ввода выходят чуть больше 16px,
+   иначе iPhone сам приближает страницу при нажатии на поле */
+@media (max-width: 767px) {
+  html {
+    font-size: 95%;
+  }
+  html[data-text-size="l"] {
+    font-size: 105%;
+  }
+  html[data-text-size="xl"] {
+    font-size: 115%;
+  }
+}
 
 body {
   background: var(--bg);

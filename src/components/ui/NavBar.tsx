@@ -8,10 +8,12 @@ import { InstallButton } from "@/components/ui/InstallButton";
 import { Logo } from "@/components/ui/Logo";
 import { LucideIcon } from "@/components/ui/LucideIcon";
 import { LanguageSwitch, SUBJECT_COOKIE, SubjectPicker, TextSizeControl, ThemeToggle } from "@/components/ui/PreferenceControls";
+import { MobileMenu } from "@/components/ui/MobileMenu";
 import { NavLinks, type NavItem } from "@/components/ui/NavLinks";
 
 // Навигация. На компьютере — меню слева на том же фоне, что и страница (без рамок),
-// на телефоне и планшете — панель сверху. Ссылки видны только вошедшему учителю;
+// на планшете — панель сверху со значками, на телефоне — как в расширении: логотип
+// и кружок с инициалами, всё остальное в меню под ним (MobileMenu). Ссылки видны только вошедшему учителю;
 // «Әкімші» — только админам.
 export async function NavBar() {
   const t = await getT();
@@ -57,7 +59,17 @@ export async function NavBar() {
           <Link href="/" aria-label={t.nav.home}>
             <Logo />
           </Link>
-          <div className="flex items-center gap-1.5">
+          {user && (
+            <MobileMenu
+              name={user.name}
+              items={[
+                { ...items[0], href: "/?all=1", label: t.nav.allSubjects },
+                ...items.slice(1),
+                ...admin,
+              ]}
+            />
+          )}
+          <div className={`items-center gap-1.5 ${user ? "hidden md:flex" : "flex"}`}>
             <NavLinks items={[...items, ...admin]} compact />
             <LanguageSwitch alignRight />
             <ThemeToggle />

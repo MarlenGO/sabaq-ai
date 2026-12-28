@@ -8,11 +8,13 @@ import { NextResponse, type NextRequest } from "next/server";
 //
 // Выбран «Менің пәнім» (cookie sabaq-subject, меню слева внизу) — главная «/» сразу
 // открывает этот предмет. Сетку всех предметов показывает «/?all=1» (стрелка «назад»).
+// На телефоне главная — вкладки ҚМЖ / Презентация / Тарих (MobileHome), туда не вмешиваемся.
 export function proxy(request: NextRequest) {
   if (request.cookies.has("sabaq-session")) {
     const subject = request.cookies.get("sabaq-subject")?.value;
     const { pathname, searchParams } = request.nextUrl;
-    if (pathname === "/" && !searchParams.has("all") && subject && /^[a-z]+$/.test(subject)) {
+    const phone = /Mobi/i.test(request.headers.get("user-agent") ?? "");
+    if (!phone && pathname === "/" && !searchParams.has("all") && subject && /^[a-z]+$/.test(subject)) {
       return NextResponse.redirect(new URL(`/subject/${subject}`, request.url));
     }
     return NextResponse.next();
