@@ -25,7 +25,8 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Всё, кроме API (проверяют сами), входа, игры учеников, служебных файлов Next.js и картинок
-    "/((?!api|login|play|_next/static|_next/image|favicon.ico|.*\\.(?:png|svg|jpg|jpeg|webp|ico)$).*)",
+    // Всё, кроме API (проверяют сами), входа, игры учеников, служебных файлов Next.js и картинок.
+    // Манифест тоже открыт: браузер просит его без cookie, иначе сайт нельзя установить как приложение
+    "/((?!api|login|play|_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:png|svg|jpg|jpeg|webp|ico)$).*)",
   ],
 };
